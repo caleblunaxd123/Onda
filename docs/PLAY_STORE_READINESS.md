@@ -4,6 +4,33 @@
 Esta revisión publica web/API/APK en infraestructura del propietario. No crea claves de distribución,
 cuenta de desarrollador, ficha ni lanzamiento en Google Play.
 
+## Actualización 2026-11-16 — cuenta aprobada y app creada
+
+- Cuenta de Play Console **personal** aprobada. App creada como `ONDA: Radios en vivo`, paquete
+  `app.onda.radio`, idioma es-419, gratuita, con protección automática y Play App Signing aceptado.
+- El panel confirma el requisito: versión en prueba cerrada y **al menos 12 testers** que acepten participar
+  (14 días) antes de solicitar producción.
+- Clave de subida creada fuera del repositorio (`%USERPROFILE%\.onda-signing\`, alias `onda-upload`,
+  SHA-256 `38:D4:98:22:B3:9D:52:7D:07:A7:B1:9B:07:D7:5B:15:DF:E4:3E:B1:94:09:5F:29:D3:50:17:66:35:BB:CB:CE`).
+  **Respaldarla** (archivo `.jks` y `upload-keystore.properties`) en un lugar seguro: no está versionada.
+- `plugins/withOndaUploadSigning.cjs` firma release con esa clave solo cuando `scripts/build-aab.ps1`
+  la aporta por entorno; `scripts/build-apk.ps1` sigue generando la beta con firma de depuración.
+- Versión de tienda 0.7.5/code16: añade el enlace a la política en Ajustes.
+- AAB `dist/ONDA-0.7.5-play.aab`: 74.787.143 bytes, SHA256
+  `a12c15ab127e040744789d400ee124305cfaabcbd2053a59f407b74e29ca0fb8`. `jarsigner` lo verifica con el
+  certificado de subida; tres ABI, API HTTPS y enlace de privacidad embebidos; sin GPS/micrófono.
+  No instalado ni probado en dispositivo, y aún no subido a Play Console.
+  El script debe ejecutarse sin redirigir su salida (`*>`): en PowerShell 5.1 los avisos de Gradle
+  por stderr lo abortan aunque la compilación termine.
+- Política publicada el 2026-11-16 en `https://onda.lunalav.pe/privacidad.html` (solo se añadió ese
+  archivo a `/opt/onda/public`; index, APK y API sin cambios). La web pública sigue en 0.7.4.
+- Política de privacidad estática en `apps/mobile/public/privacidad.html` (ver [PRIVACY](PRIVACY.md));
+  textos y respuestas propuestas para la ficha en [PLAY_STORE_LISTING](PLAY_STORE_LISTING.md).
+- Monetización: el propietario quiere anuncios más adelante; la primera publicación va sin anuncios.
+
+Los puntos 1 (firma) y 6 (cuenta) de la lista inferior quedan resueltos en lo descrito arriba;
+el resto sigue pendiente.
+
 ## Comprobado
 
 - Aplicación radio-only 0.7.2/code13, sin registro, salas, chat, video ni IA.

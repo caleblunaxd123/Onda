@@ -10,6 +10,8 @@ import { deviceCountry } from '../src/region';
 import { Ionicons } from '../src/icons';
 import { Button, Card, Chip, Label, Muted, OptionPicker, Page, ScreenHeader, Sheet, cardStyle, flag, formatCount } from '../src/ui';
 
+/** Static page published with the web export (public/privacidad.html); also the URL declared in Google Play. */
+const PRIVACY_URL = 'https://onda.lunalav.pe/privacidad.html';
 const themes = {immersive: 'Inmersivo ONDA', system: 'Automático', light: 'Claro', dark: 'Oscuro'} as const;
 
 export default function Settings() {
@@ -51,6 +53,7 @@ export default function Settings() {
       <View style={[cardStyle(c), {padding: 16, gap: 8}]}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}><Ionicons name="shield-checkmark-outline" size={20} color={c.primaryText}/><Label style={{fontWeight: '800'}}>Privacidad</Label></View>
         <Muted style={{fontSize: 14, lineHeight: 20}}>ONDA no solicita tu ubicación GPS ni graba transmisiones. Al escuchar, la emisora recibe tu conexión. Los reportes de problemas se guardan en el servidor de ONDA sin datos de cuenta.</Muted>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL)}><Label style={{color: c.primaryText, fontWeight: '600', fontSize: 14}}>Leer la política de privacidad</Label></Pressable>
         <Button title="Borrar biblioteca local" icon="trash-outline" secondary onPress={clear}/>
       </View>
       <Muted style={{textAlign: 'center', fontSize: 12}}>ONDA · El mundo suena aquí · Versión {Constants.expoConfig?.version ?? 'dev'} · Beta</Muted>
