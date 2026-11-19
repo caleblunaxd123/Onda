@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Pressable, View } from 'react-native';
 import {DarkTheme, DefaultTheme, Stack, ThemeProvider} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -28,7 +28,11 @@ function useLibraryRefresh() {
       const state = useLibrary.getState();
       const ids = libraryIds(state);
       if (!ids.length || Date.now() - state.refreshedAt < REFRESH_EVERY_MS) return;
-      lookupStations(ids).then(updated => useLibrary.getState().refreshStations(updated)).catch(() => {});
+      lookupStations(ids).then(({items, removed}) => {
+        useLibrary.getState().refreshStations(items);
+        // Withdrawn stations leave the library and stop playing; a discreet notice explains it once.
+        if (removed.length) {useLibrary.getState().removeStations(removed); player.stopIfRemoved(removed);}
+      }).catch(() => {});
     };
     if (hydrated) run();
     return useLibrary.persist.onFinishHydration(run);
@@ -39,6 +43,17 @@ function useLibraryRefresh() {
 function syncCountry() {
   const detected = deviceCountry();
   if (detected) useLibrary.getState().syncDeviceCountry(detected.code);
+}
+
+/** Shown once after withdrawn stations were removed from the library during the daily refresh. */
+function RemovedNotice() {
+  const c = useTheme(); const count = useLibrary(x => x.removedNotice); const dismiss = useLibrary(x => x.dismissRemovedNotice);
+  if (!count) return null;
+  return <Pressable accessibilityRole="button" accessibilityLabel="Cerrar aviso" onPress={dismiss}
+    style={{marginHorizontal: 16, marginTop: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, flexDirection: 'row', alignItems: 'center', gap: 10}}>
+    <Label style={{flex: 1, fontSize: 13}}>{count === 1 ? 'Una emisora guardada ya no está disponible' : `${count} emisoras guardadas ya no están disponibles`} y se quitó de tu biblioteca.</Label>
+    <Label style={{color: c.primaryText, fontWeight: '700', fontSize: 13}}>Cerrar</Label>
+  </Pressable>;
 }
 
 export default function RootLayout() {
@@ -59,6 +74,7 @@ export default function RootLayout() {
       <SafeAreaProvider><QueryClientProvider client={queryClient}><SafeAreaView edges={['top']} style={{flex: 1, backgroundColor: c.bg}}>
         <OndaAmbientBackground/><ThemeProvider value={{...(c.isDark ? DarkTheme : DefaultTheme), colors: {...(c.isDark ? DarkTheme : DefaultTheme).colors, background: 'transparent', card: c.bg, text: c.text, border: c.border, primary: c.primary}}}><WebShell><StatusBar style={c.isDark ? 'light' : 'dark'}/>
         {error ? <View style={{padding: 16}}><Label>{error}</Label></View> : null}
+        <RemovedNotice/>
         <Stack screenOptions={{headerShown: false, contentStyle: {backgroundColor: 'transparent'}, animation: 'slide_from_right'}}>
           <Stack.Screen name="(tabs)"/>
           <Stack.Screen name="player" options={{presentation: 'modal', animation: 'slide_from_bottom'}}/>

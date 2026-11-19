@@ -16,6 +16,16 @@ export function refreshSnapshots<T extends {stations: Station[]}>(lists: {favori
   const swap = (items: Station[]) => items.map(s => byId.get(s.id) ?? s);
   return {favorites: swap(lists.favorites), history: swap(lists.history), collections: lists.collections.map(c => ({...c, stations: swap(c.stations)}))};
 }
+/**
+ * Drops stations ONDA withdrew (rights-holder request or policy) from every saved list. This is the only path that
+ * removes saved stations on the device's behalf; it is driven by the catalog's explicit "removed" answer.
+ */
+export function withoutStations<T extends {stations: Station[]}>(lists: {favorites: Station[]; history: Station[]; collections: T[]}, removed: string[]) {
+  const gone = new Set(removed);
+  const keep = (items: Station[]) => items.filter(s => !gone.has(s.id));
+  const removedCount = new Set([...lists.favorites, ...lists.history, ...lists.collections.flatMap(c => c.stations)].filter(s => gone.has(s.id)).map(s => s.id)).size;
+  return {favorites: keep(lists.favorites), history: keep(lists.history), collections: lists.collections.map(c => ({...c, stations: keep(c.stations)})), removedCount};
+}
 export const libraryIds = (lists: {favorites: Station[]; history: Station[]; collections: {stations: Station[]}[]}) =>
   [...new Set([...lists.favorites, ...lists.history, ...lists.collections.flatMap(c => c.stations)].map(s => s.id))];
 export const collectionName = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 50);
@@ -29,6 +39,9 @@ type Library = {
   onboarded: boolean; likedTags: string[]; refreshedAt: number;
   finishOnboarding: (country: string, tags: string[], mode?: 'auto' | 'manual') => void; setLikedTags: (tags: string[]) => void;
   refreshStations: (updated: Station[]) => void;
+  /** Withdrawn stations removed from the library; shown once as a discreet notice, then cleared. */
+  removedNotice: number;
+  removeStations: (ids: string[]) => number; dismissRemovedNotice: () => void;
   restoreBackup: (lists: {favorites: Station[]; collections: Collection[]}) => void;
   toggle: (station: Station) => void; remember: (station: Station) => void;
   setCountry: (country: string) => void; setTheme: (theme: Library['theme']) => void;
@@ -39,7 +52,7 @@ type Library = {
   addToCollection: (id: string, station: Station) => void;
   removeFromCollection: (id: string, stationId: string) => void;
 };
-export const useLibrary = create<Library>()(persist((set) => ({
+export const useLibrary = create<Library>()(persist((set, get) => ({
   favorites: [], history: [], searches: [], collections: [], country: 'PE', theme: 'immersive', visualVersion: 1, countryMode: 'auto',
   syncDeviceCountry: code => set(x => x.countryMode === 'auto' && x.country !== code ? {country: code} : {}),
   followDeviceCountry: code => set({countryMode: 'auto', country: code}),
@@ -47,6 +60,14 @@ export const useLibrary = create<Library>()(persist((set) => ({
   finishOnboarding: (country, tags, mode = 'manual') => set({country, countryMode: mode, likedTags: tags.slice(0, 8), onboarded: true}),
   setLikedTags: tags => set({likedTags: tags.slice(0, 8)}),
   refreshStations: updated => set(x => ({...refreshSnapshots(x, updated), refreshedAt: Date.now()})),
+  removedNotice: 0,
+  removeStations: ids => {
+    if (!ids.length) return 0;
+    const {removedCount, ...lists} = withoutStations(get(), ids);
+    if (removedCount) set(x => ({...lists, removedNotice: x.removedNotice + removedCount}));
+    return removedCount;
+  },
+  dismissRemovedNotice: () => set({removedNotice: 0}),
   restoreBackup: lists => set({favorites: lists.favorites, collections: lists.collections}),
   toggle: s => set(x => ({ favorites: x.favorites.some(f => f.id === s.id) ? x.favorites.filter(f => f.id !== s.id) : prependUnique(x.favorites, s, 500) })),
   remember: s => set(x => ({ history: prependUnique(x.history, s) })),

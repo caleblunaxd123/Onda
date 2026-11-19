@@ -50,6 +50,8 @@ public sealed class StationEntity
     public int ConsecutiveFailedChecks { get; set; }
     public string Availability { get; set; } = Domain.Availability.Unknown;
     public bool IsActive { get; set; } = true;
+    /// <summary>Withdrawn by ONDA (rights-holder request or policy). Blocked stations stay inactive and are never reactivated by a sync.</summary>
+    public bool IsBlocked { get; set; }
     /// <summary>Stable pseudo-random key derived from the id; lets SQL take seeded samples of the long tail.</summary>
     public int SampleKey { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
@@ -104,5 +106,21 @@ public sealed class StationReport
     public string? AppVersion { get; set; }
     public string? Platform { get; set; }
     public string Status { get; set; } = "open";
+    /// <summary>Rights-holder takedown requests are reviewed first.</summary>
+    public bool IsPriority { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Station withdrawn from ONDA. A rule matches by catalog id, normalized stream URL (main or alternate) or normalized homepage;
+/// at least one is set. Matching stations are hidden from every listing and reported as removed to saved libraries.
+/// </summary>
+public sealed class BlockedStation
+{
+    public int Id { get; set; }
+    public Guid? StationUuid { get; set; }
+    public string? StreamUrlNormalized { get; set; }
+    public string? HomepageNormalized { get; set; }
+    public string Reason { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
 }

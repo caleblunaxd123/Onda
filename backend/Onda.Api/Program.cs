@@ -27,8 +27,9 @@ builder.Services.AddDbContext<OndaDbContext>(o => o.UseSqlServer(builder.Configu
 builder.Services.AddOndaCatalog(builder.Configuration);
 builder.Services.AddOutputCache(o =>
 {
-    o.AddBasePolicy(p => p.Expire(TimeSpan.FromMinutes(5)).SetVaryByQuery("*"));
-    o.AddPolicy("facets", p => p.Expire(TimeSpan.FromMinutes(30)).SetVaryByQuery("*"));
+    // Tagged so withdrawing a station (admin endpoints) evicts every cached listing at once.
+    o.AddBasePolicy(p => p.Expire(TimeSpan.FromMinutes(5)).SetVaryByQuery("*").Tag(AdminEndpoints.CatalogCacheTag));
+    o.AddPolicy("facets", p => p.Expire(TimeSpan.FromMinutes(30)).SetVaryByQuery("*").Tag(AdminEndpoints.CatalogCacheTag));
 });
 builder.Services.AddRateLimiter(o =>
 {
@@ -37,6 +38,8 @@ builder.Services.AddRateLimiter(o =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new() { PermitLimit = 240, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("reports", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+    o.AddPolicy("admin", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 var app = builder.Build();
 app.UseForwardedHeaders();
@@ -65,8 +68,16 @@ api.MapGet("/stations/lookup", async (string? ids, ICatalogQueries catalog, Canc
 {
     var parsed = StationQueryParser.ParseIds(ids, 100);
     if (parsed is null || parsed.Count == 0) return Results.Problem("Indica entre 1 y 100 identificadores válidos.", statusCode: 400);
-    return Results.Ok(new { items = await catalog.LookupAsync(parsed, ct) });
+    // removed: stations ONDA withdrew; apps drop them from saved libraries. Older apps ignore the field.
+    return Results.Ok(new { items = await catalog.LookupAsync(parsed, ct), removed = await catalog.RemovedAsync(parsed, ct) });
 });
+api.MapGet("/stations/{id:guid}", async (Guid id, ICatalogQueries catalog, CancellationToken ct) =>
+{
+    if ((await catalog.LookupAsync([id], ct)).FirstOrDefault(s => s.Id == id) is { } station) return Results.Ok(station);
+    return (await catalog.RemovedAsync([id], ct)).Contains(id)
+        ? Results.Problem("Esta emisora ya no está disponible en ONDA.", statusCode: 410)
+        : Results.Problem("La emisora no existe en el catálogo.", statusCode: 404);
+}).CacheOutput();
 api.MapGet("/stations/{id:guid}/now-playing", async (Guid id, HttpRequest request, HttpResponse response, INowPlaying metadata, CancellationToken ct) =>
 {
     if (!int.TryParse(request.Query["source"].FirstOrDefault() ?? "1", out var source) || source is < 1 or > 5)
@@ -104,6 +115,7 @@ api.MapPost("/stations/{id:guid}/reports", async (Guid id, ReportRequest body, I
         : Results.Created($"/api/v1/reports/{reportId}", new { id = reportId, status = "received" });
 }).RequireRateLimiting("reports");
 api.MapGet("/moods", () => Recommendations.Moods);
+api.MapAdmin(builder.Configuration);
 
 if (builder.Configuration["PublicAssetsPath"] is { } assets && Directory.Exists(assets))
 {

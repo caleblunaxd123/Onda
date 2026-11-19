@@ -37,7 +37,7 @@ export function useWorldExplorer() {
   const places = usePlaces(country || undefined);
   const fromList = list.items.find(s => s.id === selectedId);
   const lookup = useQuery({queryKey: ['station', selectedId], enabled: !!selectedId && !fromList, staleTime: 300_000,
-    queryFn: async ({signal}) => (await lookupStations([selectedId!], signal))[0] ?? null});
+    queryFn: async ({signal}) => (await lookupStations([selectedId!], signal)).items[0] ?? null});
   const selected = fromList ?? lookup.data ?? null;
   const features = useMemo(() => cellsToFeatures(area.data), [area.data]);
   const total = missingGeo ? (list.isPlaceholderData ? null : list.total) : area.isPlaceholderData ? null : area.data?.total ?? null;

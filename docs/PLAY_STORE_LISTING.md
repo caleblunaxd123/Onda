@@ -83,5 +83,7 @@ API 24+, SDK objetivo 36, tres ABI, descarga estimada 34,6 MB) y notas en es-419
 testers todavía y sin archivo de desofuscación (no bloquea). Lista «Testers ONDA» con 8 correos asignada
 al canal. Los 16 cambios se **enviaron a revisión** el 2026-11-17 (Play indica que suele tardar hasta
 7 días). Tras la aprobación, el enlace de testers es `https://play.google.com/apps/testing/app.onda.radio`.
-Faltan al menos 4 testers para el mínimo de 12. Proceden de 0.7.0–0.7.3 en emulador y muestran logotipos de emisoras de
+Google la aprobó y se publicó en Alpha el 2026-11-17 (canal Activo): enlaces de testers activos
+(web `https://play.google.com/apps/testing/app.onda.radio`, Android
+`https://play.google.com/store/apps/details?id=app.onda.radio`). Faltan al menos 4 testers para el mínimo de 12. Proceden de 0.7.0–0.7.3 en emulador y muestran logotipos de emisoras de
 terceros: conviene rehacerlas en 0.7.5 con un teléfono real antes de producción.

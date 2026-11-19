@@ -30,6 +30,9 @@ mundial. Sin salas, chat ni IA.
 - Respaldo portátil de favoritas/colecciones y widget Android con las tres primeras favoritas.
   [Funcionamiento, privacidad y límites](docs/LIBRARY_BACKUP_AND_GLOBE.md). Sin sincronización automática ni cuentas.
 - Reconocimiento musical de audio todavía no implementado; sí metadatos ICY cuando existen.
+- Retiro de emisoras ante reclamos de titulares: reglas de bloqueo administradas por API (`X-Admin-Key`),
+  efecto inmediato en el catálogo y limpieza de bibliotecas en la app. [Procedimiento](docs/TAKEDOWN.md).
+  Páginas públicas: [privacidad](https://onda.lunalav.pe/privacidad.html) y [términos](https://onda.lunalav.pe/terminos.html).
 
 ## Inicio en Windows
 Requisitos: Node 22+, .NET SDK 10 (se usa `.tools/dotnet` si existe), SQL Server (por defecto `.\SQLEXPRESS`,
@@ -68,8 +71,8 @@ Servidor `.\SQLEXPRESS`, autenticación Windows, base `Onda`. Tablas y consultas
 Las migraciones se aplican explícitamente, nunca al iniciar la API.
 
 ## Verificación
-- `npm run check:mobile` — TypeScript, ESLint y 62 pruebas.
-- `powershell -ExecutionPolicy Bypass -File scripts/test-api.ps1` — 107 pruebas, incluidas integraciones con SQL Server real y alojamiento de producción.
+- `npm run check:mobile` — TypeScript, ESLint y 64 pruebas.
+- `powershell -ExecutionPolicy Bypass -File scripts/test-api.ps1` — 117 pruebas, incluidas integraciones con SQL Server real y alojamiento de producción.
 - `powershell -ExecutionPolicy Bypass -File scripts/smoke-api.ps1` — catálogo real de extremo a extremo.
 - `curl http://localhost:5080/api/v1/catalog/status`
 

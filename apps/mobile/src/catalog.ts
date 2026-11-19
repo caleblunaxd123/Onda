@@ -101,15 +101,18 @@ export const useCatalogStatus = () => useQuery({
   queryFn: ({signal}) => request<CatalogStatus>('/api/v1/catalog/status', {signal}),
 });
 
-export async function lookupStations(ids: string[], signal?: AbortSignal): Promise<Station[]> {
-  const found: Station[] = [];
+/** Fresh snapshots for saved stations, plus the ids ONDA withdrew (absent from older API versions). */
+export async function lookupStations(ids: string[], signal?: AbortSignal): Promise<{items: Station[]; removed: string[]}> {
+  const items: Station[] = []; const removed: string[] = [];
   for (let i = 0; i < ids.length; i += 100) {
-    found.push(...(await request<{items: Station[]}>('/api/v1/stations/lookup?' + query({ids: ids.slice(i, i + 100).join(',')}), {signal})).items);
+    const page = await request<{items: Station[]; removed?: string[]}>('/api/v1/stations/lookup?' + query({ids: ids.slice(i, i + 100).join(',')}), {signal});
+    items.push(...page.items);
+    if (Array.isArray(page.removed)) removed.push(...page.removed.filter(id => typeof id === 'string'));
   }
-  return found;
+  return {items, removed};
 }
 
-export type ReportKind = 'no_audio' | 'cuts' | 'wrong_info' | 'other';
+export type ReportKind = 'no_audio' | 'cuts' | 'wrong_info' | 'other' | 'owner_takedown';
 export const sendReport = (station: Station, kind: ReportKind, message: string, streamUrl: string | null, appVersion: string, platform: string) =>
   request<{id: number; status: string}>(`/api/v1/stations/${station.id}/reports`, {
     method: 'POST', timeoutMs: 12000,

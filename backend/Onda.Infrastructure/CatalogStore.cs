@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Onda.Application;
 using Onda.Domain;
 namespace Onda.Infrastructure;
 
@@ -42,11 +43,15 @@ public sealed class CatalogStore(OndaDbContext db, TimeProvider clock, ILogger<C
         var existing = await db.Stations.Include(s => s.Tags).Include(s => s.Languages).AsSplitQuery()
             .Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         var now = clock.GetUtcNow();
+        var blocks = await LoadBlockListAsync(ct);
         foreach (var item in batch)
         {
+            var blocked = blocks.Matches(item);
             if (existing.TryGetValue(item.Id, out var target))
             {
                 CopyScalars(item, target, now);
+                target.IsBlocked = blocked;
+                if (blocked) target.IsActive = false;
                 StationMapper.ApplyCheck(target, item.SourceCheckOk, item.SourceCheckedAt, isNew: false);
                 SyncChildren(target.Tags, item.Tags, t => t.Tag, (a, b) => a.Position = b.Position);
                 SyncChildren(target.Languages, item.Languages, l => l.Code, (a, b) => a.Position = b.Position);
@@ -54,7 +59,9 @@ public sealed class CatalogStore(OndaDbContext db, TimeProvider clock, ILogger<C
             else
             {
                 item.FirstSeenAt = item.LastSeenAt = item.UpdatedAt = now;
-                item.IsActive = true;
+                // Withdrawn stations are stored hidden so saved libraries can still be told they were removed.
+                item.IsBlocked = blocked;
+                item.IsActive = !blocked;
                 StationMapper.ApplyCheck(item, item.SourceCheckOk, item.SourceCheckedAt, isNew: true);
                 db.Stations.Add(item);
             }
@@ -107,6 +114,39 @@ public sealed class CatalogStore(OndaDbContext db, TimeProvider clock, ILogger<C
         await db.Database.ExecuteSqlRawAsync(sql, [new SqlParameter("@keys", json)], ct);
         if (keys is null)
             await db.Stations.Where(s => s.VariantKey == null && !s.IsPrimaryVariant).ExecuteUpdateAsync(u => u.SetProperty(s => s.IsPrimaryVariant, true), ct);
+    }
+
+    public async Task<BlockList> LoadBlockListAsync(CancellationToken ct) =>
+        new(await db.BlockedStations.AsNoTracking().ToListAsync(ct));
+
+    /// <summary>
+    /// Applies the current rules to the given stations: newly matched ones are hidden, ones no rule matches any more are
+    /// restored (the next completed sync hides them again if the source dropped them). Returns how many changed.
+    /// </summary>
+    public async Task<int> ReconcileBlocksAsync(IReadOnlyCollection<Guid> candidates, CancellationToken ct)
+    {
+        if (candidates.Count == 0) return 0;
+        var blocks = await LoadBlockListAsync(ct);
+        var changed = 0;
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var chunk in candidates.Distinct().Chunk(500))
+        {
+            var rows = await db.Stations.Where(s => chunk.Contains(s.Id)).ToListAsync(ct);
+            foreach (var station in rows)
+            {
+                var blocked = blocks.Matches(station);
+                if (blocked == station.IsBlocked && (!blocked || !station.IsActive)) continue;
+                station.IsBlocked = blocked;
+                station.IsActive = !blocked;
+                station.UpdatedAt = clock.GetUtcNow();
+                if (station.VariantKey is { } key) keys.Add(key);
+                changed++;
+            }
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+        }
+        await RecomputeVariantsAsync(keys.ToList(), ct);
+        return changed;
     }
 
     /// <summary>Stations not seen by a completed full sync are hidden, never deleted (reports and libraries keep their ids).</summary>
