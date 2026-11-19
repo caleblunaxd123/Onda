@@ -17,7 +17,7 @@ legal completa (privacidad, términos, contacto) para reducir el riesgo de retir
 - Producción 2026-11-19: respaldo cifrado verificado con restauración (`Onda-20261119T161037Z.bak.enc`),
   migración aplicada con la credencial de migraciones, imagen `onda-api:20261119-076-blocks` probada en un
   contenedor aparte (bloqueo de prueba sobre un id inexistente, 410, 401 sin clave) y activada. La clave de
-  administración está en `/opt/onda/secrets/admin.key` (root) y en `%USERPROFILE%\.onda-admindmin-key.txt`.
+  administración está en `/opt/onda/secrets/admin.key` (root) y en `%USERPROFILE%\.onda-admin\admin-key.txt`.
   Rollback: `/opt/onda/releases/blocks-076-before-{env,compose}.bak`; la migración es compatible con la imagen
   anterior.
 - AAB `dist/ONDA-0.7.6-play.aab` (74.789.059 bytes, SHA256
