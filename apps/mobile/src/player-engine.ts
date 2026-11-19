@@ -114,6 +114,13 @@ export class PlayerEngine {
     this.wanted = false;
     this.update({state: 'error', error: this.sourceList.length > 1 ? 'Ninguna de las fuentes de esta emisora responde. Reintenta o elige otra.' : 'La emisora no responde. Reintenta o elige otra.'});
   }
+  /** Stops and forgets the current station when ONDA withdrew it, so it cannot keep playing or be resumed. */
+  stopIfRemoved = (ids: string[]) => {
+    if (!this.snapshot.station || !ids.includes(this.snapshot.station.id)) return false;
+    this.wanted = false; this.release(); this.watchdog = undefined;
+    this.update({...idle, station: null, state: 'idle', error: null, sleepAt: null, nowPlaying: null, metadataState: 'idle'});
+    return true;
+  };
   toggle = () => {
     if (['playing', 'connecting', 'buffering'].includes(this.snapshot.state)) {
       this.wanted = false; this.release(); this.watchdog = undefined; this.update({state: 'paused', error: null});

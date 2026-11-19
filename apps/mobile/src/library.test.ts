@@ -118,3 +118,20 @@ it('treats catalog duplicates of the same broadcast as one entry in history',()=
  expect(useLibrary.getState().history.map(s=>s.id)).toEqual(['other','dup-name','dup-stream']);
  expect(uniqueBroadcasts([station,{...station,id:'copy'},{...station,id:'b',name:'B',streamUrl:'https://b'}]).map(s=>s.id)).toEqual(['a','b']);
 });
+it('removes withdrawn stations from favorites, history and collections and shows the notice once',()=>{
+ const other={...station,id:'b',name:'Otra'};
+ const lib=useLibrary.getState();
+ lib.toggle(station);lib.toggle(other);lib.remember(station);
+ const id=lib.createCollection('Viajes')!;lib.addToCollection(id,station);lib.addToCollection(id,other);
+ expect(useLibrary.getState().removeStations(['a','unknown'])).toBe(1);
+ const after=useLibrary.getState();
+ expect(after.favorites.map(s=>s.id)).toEqual(['b']);
+ expect(after.history).toHaveLength(0);
+ expect(after.collections[0].stations.map(s=>s.id)).toEqual(['b']);
+ expect(after.removedNotice).toBe(1);
+ expect(useLibrary.getState().removeStations(['a'])).toBe(0);
+ expect(useLibrary.getState().removedNotice).toBe(1);
+ useLibrary.getState().dismissRemovedNotice();
+ expect(useLibrary.getState().removedNotice).toBe(0);
+ expect(useLibrary.getState().removeStations([])).toBe(0);
+});

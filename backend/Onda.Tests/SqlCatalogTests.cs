@@ -269,5 +269,104 @@ public sealed class SqlCatalogTests : IAsyncLifetime
         await using var check = Db();
         Assert.Equal("cuts", (await check.StationReports.SingleAsync()).Kind);
     }
-}
+    private static Guid IdOf(int i) => Guid.Parse(Row(i).Id!);
+    private StationBlockService Blocks(OndaDbContext db, Services services) =>
+        new(db, services.Store, services.Cache, TimeProvider.System, NullLogger<StationBlockService>.Instance);
 
+    [SkippableFact] public async Task BlockedStationsDisappearFromEveryListingAndAreReportedAsRemoved()
+    {
+        await using var db = await MigratedAsync();
+        var source = new FakeSource(Enumerable.Range(0, 12).Select(i => Row(i, lat: -12 - i * 0.01, lon: -77, votes: 100 - i)).ToList());
+        var services = new Services(db, source);
+        await services.Sync.RunOnceAsync(CancellationToken.None);
+        var (result, error) = await Blocks(Db(), services).BlockAsync(new(IdOf(0), null, null, "Solicitud del titular"), CancellationToken.None);
+        Assert.Equal(BlockError.None, error);
+        Assert.Equal(1, result!.AffectedStations);
+        Assert.Equal("stream.example:443/0", result.Rule.StreamUrl);
+
+        var queries = new Services(Db(), source).Queries;
+        var page = await queries.SearchAsync(new StationFilter { Country = "PE" }, null, 50, CancellationToken.None);
+        Assert.DoesNotContain(page.Items, s => s.Id == IdOf(0));
+        Assert.Equal(11, page.Total);
+        var map = await queries.MapAsync(new BoundingBox(-80, -20, -70, 0), 18, new StationFilter(), CancellationToken.None);
+        Assert.Equal(11, map.Total);
+        Assert.Empty(await queries.LookupAsync([IdOf(0)], CancellationToken.None));
+        Assert.Equal([IdOf(0)], await queries.RemovedAsync([IdOf(0), IdOf(1)], CancellationToken.None));
+        Assert.Equal(11, (await queries.CountriesAsync(CancellationToken.None)).Single().Count);
+    }
+
+    [SkippableFact] public async Task SyncNeverReactivatesBlockedStationsAndUnblockRestoresThem()
+    {
+        await using var db = await MigratedAsync();
+        // Rows 1 and 2 are copies of the same broadcast (same stream over http and https): one stream rule hides both.
+        var rows = new List<RadioStation> { Row(1, stream: "https://same.example/live"), Row(2, stream: "http://same.example:443/live"), Row(3) };
+        var source = new FakeSource(rows);
+        var services = new Services(db, source);
+        await services.Sync.RunOnceAsync(CancellationToken.None);
+        var (result, _) = await Blocks(Db(), services).BlockAsync(new(null, "https://SAME.example/live", null, "Reclamo de derechos"), CancellationToken.None);
+        Assert.Equal(2, result!.AffectedStations);
+
+        await Task.Delay(20);
+        await new Services(Db(), source).Sync.RunOnceAsync(CancellationToken.None);
+        await using (var check = Db())
+        {
+            Assert.Equal(2, await check.Stations.CountAsync(s => s.IsBlocked && !s.IsActive));
+            Assert.True(await check.Stations.AnyAsync(s => s.Id == IdOf(3) && s.IsActive && !s.IsBlocked));
+        }
+        // A station first seen after the rule exists is stored hidden.
+        source.Rows = [.. rows, Row(4, stream: "https://same.example/live")];
+        await new Services(Db(), source).Sync.RunOnceAsync(CancellationToken.None);
+        await using (var check = Db())
+            Assert.True(await check.Stations.AnyAsync(s => s.Id == IdOf(4) && s.IsBlocked && !s.IsActive));
+
+        var restored = await Blocks(Db(), services).UnblockAsync(result.Rule.Id, CancellationToken.None);
+        Assert.Equal(3, restored!.AffectedStations);
+        await using var final = Db();
+        Assert.Equal(0, await final.Stations.CountAsync(s => s.IsBlocked || !s.IsActive));
+        Assert.Null(await Blocks(Db(), services).UnblockAsync(result.Rule.Id, CancellationToken.None));
+    }
+
+    [SkippableFact] public async Task BlocksRejectInvalidOrDuplicateRulesAndMatchHomepages()
+    {
+        await using var db = await MigratedAsync();
+        var source = new FakeSource([Row(1, homepage: "http://www.radio-uno.example/"), Row(2, homepage: "https://radio-uno.example"), Row(3, homepage: "https://otra.example")]);
+        var services = new Services(db, source);
+        await services.Sync.RunOnceAsync(CancellationToken.None);
+        var blocks = Blocks(Db(), services);
+        Assert.Equal(BlockError.MissingTarget, (await blocks.BlockAsync(new(null, null, null, "motivo"), CancellationToken.None)).Error);
+        Assert.Equal(BlockError.InvalidReason, (await blocks.BlockAsync(new(IdOf(1), null, null, " "), CancellationToken.None)).Error);
+        Assert.Equal(BlockError.InvalidStreamUrl, (await blocks.BlockAsync(new(null, "ftp://x.example/a", null, "motivo"), CancellationToken.None)).Error);
+        Assert.Equal(BlockError.InvalidHomepage, (await blocks.BlockAsync(new(null, null, "https://localhost", "motivo"), CancellationToken.None)).Error);
+        var (result, _) = await blocks.BlockAsync(new(null, null, "https://radio-uno.example/", "Titular"), CancellationToken.None);
+        Assert.Equal(2, result!.AffectedStations);
+        Assert.Equal(BlockError.Duplicate, (await Blocks(Db(), services).BlockAsync(new(null, null, "http://radio-uno.example", "Otra vez"), CancellationToken.None)).Error);
+        Assert.Single(await Blocks(Db(), services).ListAsync(CancellationToken.None));
+    }
+
+    [SkippableFact] public async Task LivePagesSkipBlockedStations()
+    {
+        await using var db = await MigratedAsync();
+        var rows = Enumerable.Range(0, 6).Select(i => Row(i)).ToList();
+        var services = new Services(db, new FakeSource(rows), mode: "live");
+        db.BlockedStations.Add(new BlockedStation { StationUuid = IdOf(1), Reason = "Titular", CreatedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        var page = await services.Queries.SearchAsync(new StationFilter(), null, 10, CancellationToken.None);
+        Assert.Equal(5, page.Items.Count);
+        Assert.DoesNotContain(page.Items, s => s.Id == IdOf(1));
+        await using var check = Db();
+        Assert.True(await check.Stations.AnyAsync(s => s.Id == IdOf(1) && s.IsBlocked && !s.IsActive));
+    }
+
+    [SkippableFact] public async Task OwnerTakedownReportsArePriority()
+    {
+        await using var db = await MigratedAsync();
+        await new Services(db, new FakeSource([])).Store.UpsertAsync([StationMapper.ToEntity(Row(1), DateTimeOffset.UtcNow)!], CancellationToken.None);
+        var reports = new StationReportService(Db(), TimeProvider.System);
+        await reports.CreateAsync(IdOf(1), new("cuts", null, null, null, null), CancellationToken.None);
+        await reports.CreateAsync(IdOf(1), new(ReportKinds.OwnerTakedown, "Soy el titular", null, "0.7.6", "android"), CancellationToken.None);
+        var priority = Assert.Single(await new StationReportService(Db(), TimeProvider.System).ListAsync(true, 50, CancellationToken.None));
+        Assert.Equal((ReportKinds.OwnerTakedown, "Radio 1", true), (priority.Kind, priority.StationName, priority.Priority));
+        var all = await new StationReportService(Db(), TimeProvider.System).ListAsync(false, 50, CancellationToken.None);
+        Assert.Equal([true, false], all.Select(r => r.Priority));
+    }
+}

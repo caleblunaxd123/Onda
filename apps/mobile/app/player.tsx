@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, Tex
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { sendReport, useStationFeed, type ReportKind } from '../src/catalog';
+import { CONTACT_EMAIL, takedownMailto } from '../src/legal';
 import { isActive, player, usePlayer } from '../src/player';
 import { gradientStyle, useTheme } from '../src/theme';
 import { Ionicons } from '../src/icons';
@@ -101,6 +102,7 @@ function Option({icon, label, value, onPress}: {icon: React.ComponentProps<typeo
 const kinds: {value: ReportKind; label: string}[] = [
   {value: 'no_audio', label: 'No suena o no conecta'}, {value: 'cuts', label: 'Se corta o se escucha mal'},
   {value: 'wrong_info', label: 'Datos incorrectos (nombre, país, logo)'}, {value: 'other', label: 'Otro problema'},
+  {value: 'owner_takedown', label: 'Soy titular de la emisora y solicito su retiro'},
 ];
 
 /** Report flow. Scope is stated to the person: what is stored, where, and what it does not do. */
@@ -124,6 +126,10 @@ function ReportSheet({station, streamUrl, onClose}: {station: Station; streamUrl
       <TextInput accessibilityLabel="Detalle opcional" placeholder="Detalle opcional (máx. 300 caracteres)" placeholderTextColor={c.muted} value={message} onChangeText={setMessage} maxLength={300} multiline
         style={{minHeight: 80, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.border, color: c.text, backgroundColor: c.surface, textAlignVertical: 'top'}}/>
       <Muted style={{fontSize: 12, lineHeight: 17}}>Se guarda en el servidor de ONDA: la emisora, el tipo de problema, tu comentario, la URL de la transmisión, la versión de la app y la plataforma. No incluye tu ubicación ni datos de cuenta. Sirve para revisar el catálogo; no elimina ni oculta la emisora automáticamente.</Muted>
+      {kind === 'owner_takedown' && <View style={{gap: 6}}>
+        <Muted style={{fontSize: 13, lineHeight: 18}}>Revisamos estas solicitudes con prioridad. Para confirmar que eres titular, escríbenos también desde un correo de la emisora:</Muted>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(takedownMailto(station.name))}><Label style={{color: c.primaryText, fontWeight: '700', fontSize: 14}}>{CONTACT_EMAIL}</Label></Pressable>
+      </View>}
       {state === 'error' && <Label style={{color: c.live, fontSize: 13}}>{error}</Label>}
       <Button title={state === 'sending' ? 'Enviando…' : 'Enviar reporte'} disabled={state === 'sending'} onPress={() => void submit()}/>
     </>}

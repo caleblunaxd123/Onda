@@ -29,9 +29,14 @@ public class ApiTests
         public Task<IReadOnlyList<PlaceFacet>> PlacesAsync(string country, CancellationToken ct) => Task.FromResult<IReadOnlyList<PlaceFacet>>([]);
         public Task<IReadOnlyList<LabeledFacet>> LanguagesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<LabeledFacet>>([]);
         public Task<IReadOnlyList<LabeledFacet>> TagsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<LabeledFacet>>([]);
-        public Task<IReadOnlyList<Station>> LookupAsync(IReadOnlyList<Guid> ids, CancellationToken ct) => Task.FromResult<IReadOnlyList<Station>>([Fixture]);
+        public Task<IReadOnlyList<Station>> LookupAsync(IReadOnlyList<Guid> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Station>>(ids.Contains(Fixture.Id) ? [Fixture] : []);
+        public Task<IReadOnlyList<Guid>> RemovedAsync(IReadOnlyList<Guid> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Guid>>(ids.Where(id => id == Withdrawn).ToList());
         public Task<CatalogStatus> StatusAsync(CancellationToken ct) => Task.FromResult(new CatalogStatus("catalog", 1, 1, null, null, null, "Radio Browser"));
     }
+
+    private static readonly Guid Withdrawn = Guid.Parse("0b4f4c9e-5b8a-4f0e-9a51-2f6c1d7e8a90");
 
     private sealed class FakeMetadata : INowPlaying
     {
@@ -46,6 +51,10 @@ public class ApiTests
             Saved.Add((stationId, input));
             return Task.FromResult<long?>(Saved.Count);
         }
+        public Task<IReadOnlyList<ReportSummary>> ListAsync(bool priorityOnly, int limit, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ReportSummary>>(Saved.Where(r => !priorityOnly || r.Item2.Kind == ReportKinds.OwnerTakedown)
+                .Select((r, i) => new ReportSummary(i + 1, r.Item1, Fixture.Name, r.Item2.Kind, r.Item2.Message, r.Item2.StreamUrl, r.Item2.AppVersion,
+                    r.Item2.Platform, "open", r.Item2.Kind == ReportKinds.OwnerTakedown, DateTimeOffset.UtcNow)).ToList());
     }
 
     private static WebApplicationFactory<Program> Factory(FakeCatalog? catalog = null, FakeReports? reports = null) =>
@@ -153,5 +162,87 @@ public class ApiTests
         client.DefaultRequestHeaders.Add("Origin", origin);
         var response = await client.GetAsync("/health/live");
         Assert.Equal(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    private const string AdminKey = "test-admin-key-0123456789-abcdefghij";
+
+    private sealed class FakeBlocks : IStationBlocks
+    {
+        public List<BlockRequest> Requests { get; } = [];
+        public Task<IReadOnlyList<BlockRule>> ListAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<BlockRule>>(Requests.Select((r, i) => new BlockRule(i + 1, r.StationId, null, null, r.Reason ?? "", DateTimeOffset.UtcNow)).ToList());
+        public Task<(BlockResult? Result, BlockError Error)> BlockAsync(BlockRequest request, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(request.Reason)) return Task.FromResult<(BlockResult?, BlockError)>((null, BlockError.InvalidReason));
+            Requests.Add(request);
+            return Task.FromResult<(BlockResult?, BlockError)>((new(new(Requests.Count, request.StationId, null, null, request.Reason, DateTimeOffset.UtcNow), 1), BlockError.None));
+        }
+        public Task<BlockResult?> UnblockAsync(int id, CancellationToken ct) =>
+            Task.FromResult(id == 1 ? new BlockResult(new(1, null, null, null, "x", DateTimeOffset.UtcNow), 1) : null);
+    }
+
+    private static WebApplicationFactory<Program> AdminFactory(FakeBlocks blocks, string? key, FakeReports? reports = null) =>
+        Factory(reports: reports).WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Admin:ApiKey"] = key }));
+            builder.ConfigureServices(s => s.AddScoped<IStationBlocks>(_ => blocks));
+        });
+
+    [Fact] public async Task AdminRoutesAreHiddenWithoutAConfiguredKey()
+    {
+        await using var app = AdminFactory(new FakeBlocks(), null); using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Admin-Key", "anything");
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/admin/blocked-stations")).StatusCode);
+        await using var weak = AdminFactory(new FakeBlocks(), "short"); using var weakClient = weak.CreateClient();
+        weakClient.DefaultRequestHeaders.Add("X-Admin-Key", "short");
+        Assert.Equal(HttpStatusCode.NotFound, (await weakClient.GetAsync("/api/v1/admin/blocked-stations")).StatusCode);
+    }
+
+    [Fact] public async Task AdminRoutesRequireTheExactKey()
+    {
+        var blocks = new FakeBlocks();
+        await using var app = AdminFactory(blocks, AdminKey); using var client = app.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/admin/blocked-stations")).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Admin-Key", AdminKey + "x");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/v1/admin/blocked-stations", new { stationId = Fixture.Id, reason = "x" })).StatusCode);
+        Assert.Empty(blocks.Requests);
+    }
+
+    [Fact] public async Task AdminCanBlockListAndUnblockStations()
+    {
+        var blocks = new FakeBlocks();
+        await using var app = AdminFactory(blocks, AdminKey); using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Admin-Key", AdminKey);
+        var invalid = await client.PostAsJsonAsync("/api/v1/admin/blocked-stations", new { stationId = Fixture.Id });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var created = await client.PostAsJsonAsync("/api/v1/admin/blocked-stations", new { stationId = Fixture.Id, reason = "Solicitud del titular" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal(Fixture.Id, Assert.Single(blocks.Requests).StationId);
+        Assert.Contains("Solicitud del titular", await client.GetStringAsync("/api/v1/admin/blocked-stations"));
+        Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync("/api/v1/admin/blocked-stations/1")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync("/api/v1/admin/blocked-stations/9")).StatusCode);
+    }
+
+    [Fact] public async Task AdminListsPriorityTakedownReports()
+    {
+        var reports = new FakeReports();
+        await using var app = AdminFactory(new FakeBlocks(), AdminKey, reports); using var client = app.CreateClient();
+        var takedown = await client.PostAsJsonAsync($"/api/v1/stations/{Fixture.Id}/reports", new { kind = "owner_takedown", message = "Soy el titular", appVersion = "0.7.6", platform = "android" });
+        Assert.Equal(HttpStatusCode.Created, takedown.StatusCode);
+        await client.PostAsJsonAsync($"/api/v1/stations/{Fixture.Id}/reports", new { kind = "cuts" });
+        client.DefaultRequestHeaders.Add("X-Admin-Key", AdminKey);
+        var body = await client.GetStringAsync("/api/v1/admin/reports?priority=true");
+        Assert.Contains("owner_takedown", body);
+        Assert.DoesNotContain("\"cuts\"", body);
+    }
+
+    [Fact] public async Task LookupReportsWithdrawnStationsAndStationRouteAnswersGone()
+    {
+        await using var app = Factory(); using var client = app.CreateClient();
+        var lookup = await client.GetStringAsync($"/api/v1/stations/lookup?ids={Fixture.Id},{Withdrawn}");
+        Assert.Contains($"\"removed\":[\"{Withdrawn}\"]", lookup);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/stations/{Fixture.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, (await client.GetAsync($"/api/v1/stations/{Withdrawn}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/stations/{Guid.NewGuid()}")).StatusCode);
     }
 }

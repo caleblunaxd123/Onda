@@ -22,6 +22,16 @@ describe('Global audio lifecycle', () => {
     engine.setVolume(Number.NaN); expect(engine.snapshot.volume).toBe(1);
     engine.dispose();
   });
+  it('stops and forgets the current station only when it was withdrawn', () => {
+    const {engine, handles} = setup(); engine.select(station); handles[0].emit(playing);
+    expect(engine.stopIfRemoved(['other'])).toBe(false); expect(engine.snapshot.state).toBe('playing');
+    expect(engine.stopIfRemoved([station.id])).toBe(true);
+    expect(handles[0].dispose).toHaveBeenCalledOnce();
+    expect(engine.snapshot.station).toBeNull(); expect(engine.snapshot.state).toBe('idle');
+    handles[0].emit(playing); expect(engine.snapshot.state).toBe('idle');
+    engine.toggle(); expect(handles).toHaveLength(1);
+    engine.dispose();
+  });
   it('disposes the previous stream and ignores its late callbacks', () => {
     const {engine, handles} = setup(); engine.select(station); engine.select({...station, id: 'two'});
     expect(handles[0].dispose).toHaveBeenCalledOnce();

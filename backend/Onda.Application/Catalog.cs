@@ -91,19 +91,27 @@ public interface ICatalogQueries
     Task<IReadOnlyList<LabeledFacet>> LanguagesAsync(CancellationToken ct);
     Task<IReadOnlyList<LabeledFacet>> TagsAsync(CancellationToken ct);
     Task<IReadOnlyList<Station>> LookupAsync(IReadOnlyList<Guid> ids, CancellationToken ct);
+    /// <summary>Ids among <paramref name="ids"/> that ONDA withdrew; saved libraries should drop them.</summary>
+    Task<IReadOnlyList<Guid>> RemovedAsync(IReadOnlyList<Guid> ids, CancellationToken ct);
     Task<CatalogStatus> StatusAsync(CancellationToken ct);
 }
 
 public sealed record ReportInput(string Kind, string? Message, string? StreamUrl, string? AppVersion, string? Platform);
+public sealed record ReportSummary(long Id, Guid StationId, string? StationName, string Kind, string? Message, string? StreamUrl,
+    string? AppVersion, string? Platform, string Status, bool Priority, DateTimeOffset CreatedAt);
 public interface IStationReports
 {
     /// <returns>The report id, or null when the station is unknown to the catalog.</returns>
     Task<long?> CreateAsync(Guid stationId, ReportInput input, CancellationToken ct);
+    /// <summary>Newest first, for the administrator review queue.</summary>
+    Task<IReadOnlyList<ReportSummary>> ListAsync(bool priorityOnly, int limit, CancellationToken ct);
 }
 
 public static class ReportKinds
 {
-    public static readonly IReadOnlySet<string> All = new HashSet<string> { "no_audio", "cuts", "wrong_info", "other" };
+    /// <summary>The station's rights holder asks ONDA to withdraw it; stored as a priority report.</summary>
+    public const string OwnerTakedown = "owner_takedown";
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { "no_audio", "cuts", "wrong_info", "other", OwnerTakedown };
 }
 
 public static class Recommendations
