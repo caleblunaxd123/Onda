@@ -1,3 +1,32 @@
+# Progreso — retiro de emisoras y canal para titulares, ONDA 0.7.6, 2026-11-19
+
+Objetivo: poder atender en minutos un reclamo de propiedad intelectual sin desplegar código, y dejar la ficha
+legal completa (privacidad, términos, contacto) para reducir el riesgo de retiro de la app en Google Play.
+
+- Backend `f65b3bd`: reglas `BlockedStations` (id, stream normalizado u homepage) y migración `StationBlocks`
+  (aditiva). Las emisoras bloqueadas quedan ocultas en catálogo, búsquedas, mapa, facetas, variantes y modo live;
+  la sincronización no las reactiva. `lookup` devuelve `removed` y `GET /stations/{id}` responde 410.
+  Administración con `X-Admin-Key` (`Admin__ApiKey`), vaciado inmediato de cachés y reportes `owner_takedown`
+  prioritarios. Procedimiento y `curl`: [TAKEDOWN](TAKEDOWN.md).
+- App 0.7.6/code17: limpia favoritas, colecciones e historial al recibir `removed`, detiene el reproductor si
+  sonaba una emisora retirada y avisa una vez. Reporte «Soy titular… solicito su retiro» con el correo de contacto
+  (sin pedir datos nuevos: Seguridad de los datos no cambia, ver [PLAY_DATA_SAFETY](PLAY_DATA_SAFETY.md)).
+  Ajustes → «Legal y contacto».
+- Web: `privacidad.html` actualizada y `terminos.html` nueva, publicadas en `onda.lunalav.pe` (mismas URL).
+- Pruebas: backend 117/117 con SQL Server real (10 nuevas), móvil 64/64, TypeScript y ESLint.
+- Producción 2026-11-19: respaldo cifrado verificado con restauración (`Onda-20261119T161037Z.bak.enc`),
+  migración aplicada con la credencial de migraciones, imagen `onda-api:20261119-076-blocks` probada en un
+  contenedor aparte (bloqueo de prueba sobre un id inexistente, 410, 401 sin clave) y activada. La clave de
+  administración está en `/opt/onda/secrets/admin.key` (root) y en `%USERPROFILE%\.onda-admindmin-key.txt`.
+  Rollback: `/opt/onda/releases/blocks-076-before-{env,compose}.bak`; la migración es compatible con la imagen
+  anterior.
+- AAB `dist/ONDA-0.7.6-play.aab` (74.789.059 bytes, SHA256
+  `fcd0e660127f4ac27fea301c261e041af12f372125ba6a6537e4a4953df7bd9c`) firmado con la clave de subida.
+  Pendiente: subirlo a la prueba cerrada y enviarlo a revisión. La web SPA sigue en 0.7.4 (compatible: ignora
+  `removed`).
+
+Las notas siguientes son históricas.
+
 # Progreso — nombres de países, ONDA 0.7.4, 2026-10-29
 
 Web y APK 0.7.4/code15 publicados desde `c3906b6` en la [PR #6](https://github.com/caleblunaxd123/Onda/pull/6),
