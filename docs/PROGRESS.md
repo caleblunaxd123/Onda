@@ -22,8 +22,10 @@ legal completa (privacidad, términos, contacto) para reducir el riesgo de retir
   anterior.
 - AAB `dist/ONDA-0.7.6-play.aab` (74.789.059 bytes, SHA256
   `fcd0e660127f4ac27fea301c261e041af12f372125ba6a6537e4a4953df7bd9c`) firmado con la clave de subida.
-  Pendiente: subirlo a la prueba cerrada y enviarlo a revisión. La web SPA sigue en 0.7.4 (compatible: ignora
-  `removed`).
+  Subido a la prueba cerrada como versión 17 (0.7.6) y enviado a revisión el 2026-11-19 junto con las capturas
+  nuevas de la ficha (sin logotipos de emisoras). Play avisó de que `android.hardware.screen.portrait` queda
+  obligatoria (la orientación vertical fija excluye tablets y ordenadores); se aceptó como en 0.7.5 y queda
+  pendiente declararla opcional en la próxima versión. La web SPA sigue en 0.7.4 (compatible: ignora `removed`).
 
 Las notas siguientes son históricas.
 
