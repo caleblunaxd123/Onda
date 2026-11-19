@@ -62,7 +62,8 @@
       ],
       "expo-sharing",
       "./plugins/withOndaDeepLinks.cjs",
-      "./plugins/withOndaUploadSigning.cjs"
+      "./plugins/withOndaUploadSigning.cjs",
+      "./plugins/withOndaOptionalPortrait.cjs"
     ],
     "experiments": {
       "typedRoutes": true

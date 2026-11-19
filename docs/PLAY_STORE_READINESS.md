@@ -31,6 +31,13 @@ cuenta de desarrollador, ficha ni lanzamiento en Google Play.
 Los puntos 1 (firma) y 6 (cuenta) de la lista inferior quedan resueltos en lo descrito arriba;
 el resto sigue pendiente.
 
+## Orientación y pantallas grandes (2026-11-19)
+
+ONDA mantiene su diseño vertical (`orientation: portrait`), pero eso hacía que Play dedujera
+`android.hardware.screen.portrait` como función obligatoria y ocultara la app en tablets, Chromebooks y Android XR
+(aviso aceptado en 0.7.5 y 0.7.6). `plugins/withOndaOptionalPortrait.cjs` la declara `required="false"`;
+llega con la próxima versión que se suba a Play. En Android 16 las pantallas grandes pueden girar la app igualmente.
+
 ## Comprobado
 
 - Aplicación radio-only 0.7.2/code13, sin registro, salas, chat, video ni IA.
