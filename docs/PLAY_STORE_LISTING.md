@@ -74,7 +74,9 @@ Guardado en la consola (borrador, nada enviado a revisión):
 ## Recursos gráficos
 
 Generados en `docs/store/` y **subidos a la ficha** (guardada): `icon-512.png`, `feature-1024x500.png` y
-cuatro `telefono-*.png` de 1350×2400. Icono y gráfico de funciones se declararon como creados o editados
+cuatro `telefono-*.png` de 1350×2400. Desde el 2026-11-19 las capturas **no muestran logotipos de emisoras**
+(riesgo de reclamo de marca): globo, géneros, Legal y contacto y Ajustes, capturadas de la web 0.7.6 a
+1080×2400 con `.tools/store-shots-076.py`. Las anteriores (inicio y reproductor con logos) se retiraron. Icono y gráfico de funciones se declararon como creados o editados
 con IA por decisión del propietario. Las capturas originales (1080×2400) no cumplen la proporción 9:16 que
 exige Play; por eso llevan un margen lateral del color de fondo.
 
