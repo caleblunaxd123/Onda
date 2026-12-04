@@ -1,0 +1,17 @@
+{
+  "name": "ONDA: radios en vivo de todo el mundo",
+  "short_name": "ONDA",
+  "description": "Escucha gratis miles de radios en vivo de más de 200 países.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1326",
+  "theme_color": "#0B1326",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    {"src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

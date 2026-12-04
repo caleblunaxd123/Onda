@@ -18,6 +18,7 @@ import {watchNowPlaying, type MetadataReply} from '../src/now-playing';
 import {request} from '../src/api';
 import {watchQuickAccess} from '../src/quick-access';
 import {useWebAnalytics} from '../src/analytics';
+import {usePageTitle} from '../src/page-title';
 const queryClient = new QueryClient();
 const REFRESH_EVERY_MS = 24 * 60 * 60 * 1000;
 
@@ -60,6 +61,7 @@ function RemovedNotice() {
 export default function RootLayout() {
   const c = useTheme(); const [error, setError] = useState('');
   useLibraryRefresh();
+  usePageTitle();
   useWebAnalytics();
   useEffect(() => {
     prepareAudio().catch(() => setError('No se pudo configurar el audio. Reinicia la aplicación.'));

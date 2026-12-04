@@ -4,9 +4,11 @@ import {Link, router, usePathname} from 'expo-router';
 import {Ionicons} from '../icons';
 import {useLibrary} from '../library';
 import {isActive, player, usePlayer} from '../player';
-import {useTheme} from '../theme';
+import {themeOptions, useTheme} from '../theme';
+import {ThemeSwatch} from '../theme-swatch';
 import {Artwork, Favorite, stateLabels} from '../ui';
 import {useDesktop} from './layout';
+import {LegalLinks} from './legal-links';
 import './desktop.css';
 
 const navigation = [
@@ -20,7 +22,6 @@ const logo = require('../../assets/brand/onda-logo-header.png');
 export default function WebShell({children}: PropsWithChildren) {
   const desktop = useDesktop(); const c = useTheme(); const pathname = usePathname();
   const [query, setQuery] = useState(''); const search = useRef<HTMLInputElement>(null);
-  const setTheme = useLibrary(s => s.setTheme);
   useEffect(() => {
     if (!desktop) return;
     const focus = (event: KeyboardEvent) => {if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {event.preventDefault(); search.current?.focus();}};
@@ -30,25 +31,48 @@ export default function WebShell({children}: PropsWithChildren) {
   const colors = {'--bg': c.bg, '--surface': c.surface, '--raised': c.surfaceAlt, '--text': c.text, '--muted': c.muted,
     '--line': c.border, '--cyan': c.primaryText, '--accent': c.accent, '--accent-soft': c.accentSoft} as CSSProperties;
   const title = pathname === '/world' ? 'Explorar el mundo' : pathname === '/library' ? 'Tu biblioteca' : pathname === '/radar' ? 'Radio Radar' : pathname === '/settings' ? 'Ajustes' : pathname === '/search' ? 'Buscar emisoras' : pathname === '/player' ? 'Reproductor' : 'Descubre tu próxima radio';
-  return <div className={`onda-shell ${c.immersive ? 'is-immersive' : ''} ${c.isDark ? 'is-dark' : 'is-light'}`} style={colors}>
+  return <div className={`onda-shell theme-${c.id} ${c.immersive ? 'is-immersive' : ''} ${c.isDark ? 'is-dark' : 'is-light'}`} style={colors}>
     <a className="onda-skip" href="#onda-content">Ir al contenido</a>
     <aside className="onda-sidebar" aria-label="Navegación principal">
       <Link href="/" asChild><a className="onda-brand" aria-label="ONDA, ir al inicio"><Image source={logo} style={{width: 152, height: 48}} resizeMode="contain"/></a></Link>
       <span className="onda-sidebar-caption">EL MUNDO SUENA AQUÍ</span>
       <nav>{navigation.map(item => <Link key={item.href} href={item.href} asChild><a className={`onda-nav ${pathname === item.href ? 'is-active' : ''}`} aria-current={pathname === item.href ? 'page' : undefined}><Ionicons name={item.icon} size={21}/>{item.label}{pathname === item.href && <span className="onda-nav-dot"/>}</a></Link>)}</nav>
       <div className="onda-sidebar-note"><span className="onda-orbit-small"><Ionicons name="planet-outline" size={28}/></span><strong>Sin fronteras.<br/>Sin cambiar de lugar.</strong><p>Encuentra una nueva frecuencia en cualquier rincón del mundo.</p><Link href="/world" asChild><a>Explorar el mapa <Ionicons name="arrow-forward" size={16}/></a></Link></div>
-      <div className="onda-sidebar-bottom"><Link href="/settings" asChild><a className={`onda-nav ${pathname === '/settings' ? 'is-active' : ''}`}><Ionicons name="settings-outline" size={21}/>Ajustes</a></Link><small>ONDA Experience · Radio mundial</small></div>
+      <div className="onda-sidebar-bottom"><Link href="/settings" asChild><a className={`onda-nav ${pathname === '/settings' ? 'is-active' : ''}`}><Ionicons name="settings-outline" size={21}/>Ajustes</a></Link><LegalLinks compact/><small>ONDA Experience · Radio mundial</small></div>
     </aside>
     <div className="onda-workspace">
       <header className="onda-topbar"><span className="onda-breadcrumb">{title}</span>
         <form className="onda-global-search" role="search" onSubmit={event => {event.preventDefault(); router.push({pathname: '/search', params: {q: query.trim()}});}}>
           <Ionicons name="search-outline" size={19}/><input ref={search} aria-label="Buscar radios, países o géneros" placeholder="Busca una radio, país o género" value={query} onChange={event => setQuery(event.target.value)}/><kbd>Ctrl K</kbd>
         </form>
-        <button className="onda-icon-button" aria-label={c.isDark ? 'Cambiar a tema claro' : 'Activar tema inmersivo'} onClick={() => setTheme(c.isDark ? 'light' : 'immersive')}><Ionicons name={c.isDark ? 'sunny-outline' : 'moon-outline'} size={21}/></button>
+        <ThemeMenu/>
       </header>
       <main id="onda-content" className="onda-router" tabIndex={-1}>{children}</main>
     </div>
     <DesktopPlayer/>
+  </div>;
+}
+
+/** Theme picker in the top bar: every theme with a preview; Inmersivo ONDA first. */
+function ThemeMenu() {
+  const theme = useLibrary(s => s.theme); const setTheme = useLibrary(s => s.setTheme);
+  const [open, setOpen] = useState(false); const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: MouseEvent) => {if (!box.current?.contains(event.target as Node)) setOpen(false);};
+    const escape = (event: KeyboardEvent) => {if (event.key === 'Escape') setOpen(false);};
+    document.addEventListener('mousedown', outside); document.addEventListener('keydown', escape);
+    return () => {document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', escape);};
+  }, [open]);
+  const current = themeOptions.find(t => t.id === theme) ?? themeOptions[0];
+  return <div className="onda-theme-menu" ref={box}>
+    <button className="onda-icon-button" aria-haspopup="true" aria-expanded={open} aria-label={`Tema: ${current.label}. Cambiar tema`} title="Cambiar tema" onClick={() => setOpen(!open)}><Ionicons name="color-palette-outline" size={21}/></button>
+    {open && <div className="onda-theme-popover" role="radiogroup" aria-label="Tema">
+      <strong>Tema</strong>
+      {themeOptions.map(t => <button key={t.id} role="radio" aria-checked={theme === t.id} className={theme === t.id ? 'is-selected' : ''} onClick={() => {setTheme(t.id); setOpen(false);}}>
+        <ThemeSwatch id={t.id} size={30}/><span><b>{t.label}</b><small>{t.detail}</small></span>{theme === t.id && <Ionicons name="checkmark" size={18}/>}
+      </button>)}
+    </div>}
   </div>;
 }
 

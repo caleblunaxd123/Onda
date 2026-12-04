@@ -5,13 +5,13 @@ import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useCatalogStatus, useCountries, useTags } from '../src/catalog';
 import { useLibrary } from '../src/library';
-import { useTheme } from '../src/theme';
+import { themeOptions, useTheme } from '../src/theme';
+import { ThemeSwatch } from '../src/theme-swatch';
 import { deviceCountry } from '../src/region';
 import { Ionicons } from '../src/icons';
 import { CONTACT_EMAIL, NOT_AFFILIATED, PRIVACY_URL, TERMS_URL } from '../src/legal';
 import { Button, Card, Chip, Label, Muted, OptionPicker, Page, ScreenHeader, Sheet, cardStyle, flag, formatCount } from '../src/ui';
 
-const themes = {immersive: 'Inmersivo ONDA', system: 'Automático', light: 'Claro', dark: 'Oscuro'} as const;
 
 export default function Settings() {
   const c = useTheme(); const library = useLibrary();
@@ -37,7 +37,7 @@ export default function Settings() {
       <View style={[cardStyle(c), {paddingHorizontal: 16, paddingVertical: 4}]}>
         <Row icon="flag-outline" label="País" value={`${flag(library.country)} ${countryName}${library.countryMode === 'auto' ? ' · auto' : ''}`} onPress={() => setSheet('country')}/>
         <Row icon="musical-notes-outline" label="Géneros favoritos" value={tagLabels.length ? tagLabels.slice(0, 2).join(', ') + (tagLabels.length > 2 ? '…' : '') : 'Sin elegir'} onPress={() => setSheet('genres')}/>
-        <Row icon="contrast-outline" label="Tema" value={themes[library.theme]} onPress={() => setSheet('theme')} last/>
+        <Row icon="contrast-outline" label="Tema" value={themeOptions.find(t => t.id === library.theme)?.label ?? 'Inmersivo ONDA'} onPress={() => setSheet('theme')} last/>
       </View>
       <BackupCard/><QuickAccessCard/>
       <View style={[cardStyle(c), {padding: 16, gap: 8}]}>
@@ -70,8 +70,9 @@ export default function Settings() {
       options={[...(detected ? [{value: 'auto', label: `Automático: ${detectedName}`, leading: '📍', detail: detected.source === 'timezone' ? 'zona horaria' : 'idioma'}] : []),
         ...(countries.data ?? []).map(x => ({value: x.code, label: x.name, leading: flag(x.code), detail: formatCount(x.count)}))]}/>}
     {sheet === 'theme' && <Sheet title="Tema" onClose={() => setSheet(null)}>
-      {(Object.keys(themes) as (keyof typeof themes)[]).map(t => <Pressable key={t} accessibilityRole="radio" accessibilityState={{checked: library.theme === t}} onPress={() => {library.setTheme(t); setSheet(null);}} style={{minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12}}>
-        <Ionicons name={library.theme === t ? 'radio-button-on' : 'radio-button-off'} size={22} color={library.theme === t ? c.primary : c.muted}/><Label>{themes[t]}</Label>
+      {themeOptions.map(t => <Pressable key={t.id} accessibilityRole="radio" accessibilityLabel={`${t.label}. ${t.detail}`} accessibilityState={{checked: library.theme === t.id}} onPress={() => {library.setTheme(t.id); setSheet(null);}} style={({pressed}) => ({minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? .6 : 1})}>
+        <ThemeSwatch id={t.id}/><View style={{flex: 1, minWidth: 0}}><Label style={{fontWeight: '700'}}>{t.label}</Label><Muted numberOfLines={2} style={{fontSize: 13, lineHeight: 18}}>{t.detail}</Muted></View>
+        <Ionicons name={library.theme === t.id ? 'radio-button-on' : 'radio-button-off'} size={22} color={library.theme === t.id ? c.primary : c.muted}/>
       </Pressable>)}
     </Sheet>}
     {sheet === 'genres' && <Sheet title="Géneros favoritos" onClose={() => setSheet(null)}>

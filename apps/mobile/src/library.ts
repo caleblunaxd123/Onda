@@ -31,7 +31,7 @@ export const libraryIds = (lists: {favorites: Station[]; history: Station[]; col
 export const collectionName = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 50);
 type Library = {
   favorites: Station[]; history: Station[]; searches: string[]; collections: Collection[];
-  country: string; theme: 'dark' | 'light' | 'system' | 'immersive'; visualVersion: number;
+  country: string; theme: 'immersive' | 'aurora' | 'sunset' | 'midnight' | 'dark' | 'light' | 'system'; visualVersion: number;
   /** auto: follows the country detected from the device time zone; manual: chosen in Settings. */
   countryMode: 'auto' | 'manual';
   syncDeviceCountry: (code: string) => void; followDeviceCountry: (code: string) => void;
@@ -100,7 +100,7 @@ export const useLibrary = create<Library>()(persist((set, get) => ({
     const saved = (persisted ?? {}) as Partial<Library>;
     const existing = !!saved.favorites?.length || !!saved.history?.length || !!saved.collections?.length;
     // The previous social beta also offered "soft". Keep its light appearance without an invalid setting.
-    const valid = ['dark', 'light', 'system', 'immersive'].includes(saved.theme ?? '');
+    const valid = ['immersive', 'aurora', 'sunset', 'midnight', 'dark', 'light', 'system'].includes(saved.theme ?? '');
     const theme = valid ? saved.theme! : saved.theme ? 'light' : current.theme;
     return {...current, ...saved, visualVersion: 1, theme: !saved.visualVersion && theme === 'dark' ? 'immersive' : theme, onboarded: saved.onboarded ?? existing};
   },

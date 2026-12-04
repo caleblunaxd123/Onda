@@ -1,8 +1,9 @@
 import {useEffect} from 'react';
 import {usePathname} from 'expo-router';
 import {ANALYTICS_HOST, GOATCOUNTER_ENDPOINT, GOATCOUNTER_SCRIPT} from './analytics-config';
+import {player} from './player';
 
-type Hit = {path: string; referrer: string};
+type Hit = {path: string; referrer?: string; title?: string; event?: boolean};
 type GoatCounter = {no_onload?: boolean; count?: (hit: Hit) => void};
 declare global { interface Window { goatcounter?: GoatCounter } }
 
@@ -34,6 +35,22 @@ function load() {
   script.addEventListener('load', flush);
 }
 if (entry) load();
+
+/** URL-safe slug for event paths ("Radio Oxígeno" -> "radio-oxigeno"). */
+export const slug = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'sin-nombre';
+
+/**
+ * Counts a GoatCounter event each time a different station actually starts playing:
+ * "escucha/<país>/<emisora>". Station names are public catalog data; nothing about the listener is added.
+ */
+let lastPlayed: string | null = null;
+if (entry) player.subscribe(() => {
+  const {state, station} = player.getSnapshot();
+  if (state !== 'playing' || !station || station.id === lastPlayed) return;
+  lastPlayed = station.id;
+  send({path: `escucha/${(station.countryCode || 'xx').toLowerCase()}/${slug(station.name)}`, title: `${station.name} · ${station.country}`, event: true});
+});
 
 let last: string | null = null;
 

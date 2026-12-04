@@ -9,6 +9,7 @@ import { gradientStyle, greeting, moods, useTheme } from '../theme';
 import { isActive, player, usePlayer } from '../player';
 import { BrandHeader, Page, Label, Muted, StationRow, Artwork, Loading, Message, SectionTitle, StationTile, IconButton, LiveBadge, flag, tagLabel, cardStyle } from '../ui';
 import type { Station } from '../types';
+import { LegalLinks } from '../web/legal-links';
 
 export default function Home() {
   const c = useTheme(); const hydrated = useLibraryHydrated();
@@ -102,6 +103,7 @@ function HomeContent() {
       <View style={{flex: 1, gap: 4}}><Label style={{fontSize: 18, fontWeight: '800'}}>Un mundo por escuchar</Label><Muted>{countries.data ? `${countries.data.length} países con radio. Explóralos en el mapa.` : 'Explora emisoras por país y ciudad.'}</Muted></View>
       <View style={{width: 56, height: 56, borderRadius: 28, backgroundColor: c.primary + '1A', alignItems: 'center', justifyContent: 'center'}}><Ionicons name="earth" size={30} color={c.primaryText}/></View>
     </Pressable>
+    <LegalLinks/>
   </Page>
   </View>;
 }

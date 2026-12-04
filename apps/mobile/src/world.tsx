@@ -60,7 +60,7 @@ export function MapCountBadge({explorer: e}: {explorer: WorldExplorer}) {
   if (e.total === null) return e.area.isFetching ? <View style={[cardStyle(c), {position: 'absolute', left: 14, bottom: 36, padding: 12, borderRadius: 18}]}><ActivityIndicator color={c.primary}/></View> : null;
   return <View pointerEvents="none" accessibilityLiveRegion="polite" accessibilityLabel={`${e.total} emisoras en esta zona`} style={{position: 'absolute', left: 14, bottom: 34, alignItems: 'center', justifyContent: 'center'}}>
     <SoundWaves size={92} color={c.primary} state={playback.state === 'playing' ? 'playing' : 'idle'}/>
-    <View style={[cardStyle(c), {borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: c.isDark ? '#142240EE' : '#FFFFFFEE', minWidth: 104}]}>
+    <View style={[cardStyle(c), {borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: c.overlay, minWidth: 104}]}>
       <Equalizer color={c.primary} active={playback.state === 'playing'} height={16}/>
       <Label style={{fontSize: 24, lineHeight: 28, fontWeight: '900', color: c.text}}>{formatCount(e.total)}</Label>
       <Muted style={{fontSize: 12, lineHeight: 15}}>{e.total === 1 ? 'emisora' : 'emisoras'}{'\n'}en esta zona</Muted>
