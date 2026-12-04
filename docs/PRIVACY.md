@@ -13,7 +13,8 @@ Resumen de lo que describe (versión del 2026-12-03):
   generan registros técnicos con IP. Los reportes guardan tipo, mensaje opcional, emisora, versión y plataforma.
 - Escuchar conecta directamente al operador de la emisora, que recibe dirección IP y datos de conexión.
 - El mapa solicita datos a OpenFreeMap y NASA GIBS. No se solicita ubicación GPS ni micrófono.
-- Solo la web (`onda.lunalav.pe`) mide visitas con GoatCounter: páginas, país aproximado y enlace de origen
+- Solo la web (`onda.lunalav.pe`) mide visitas con GoatCounter: páginas, país aproximado, navegador y sistema,
+  tamaño de pantalla y enlace de origen
   (UTM `source`/`medium`/`campaign`), anónimo y agregado, sin cookies ni identificadores. Android no lo carga.
 - No grabamos ni retransmitimos contenido; logos, nombres y emisiones pertenecen a sus titulares.
 - Datos de la edición social anterior: conservados sin exponer; se eliminan a petición por correo.
