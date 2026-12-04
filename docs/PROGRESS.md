@@ -1,3 +1,22 @@
+# Progreso — web 0.7.6 con GoatCounter, 2026-12-03
+
+Web `onda.lunalav.pe` actualizada de 0.7.4 a 0.7.6 desde `feat/web-goatcounter` (`8d5ca5e`): incluye retiro de
+emisoras (limpieza de bibliotecas con `removed`), «Legal y contacto» y la medición de visitas con GoatCounter
+(sitio `ondaradio`), solo en la web y solo en el host de producción.
+
+- Revisión: la inyección (`scripts/inject-goatcounter.cjs`) usaba un `return` de nivel superior que rompía
+  `npm run lint`; corregido. La política añade navegador/sistema y tamaño de pantalla, que GoatCounter registra.
+  `count.js` también envía la cadena de consulta (`q`) para detectar campañas; GoatCounter solo extrae
+  `ref`/`utm_*` de ella.
+- QA local (móvil 390×844 y escritorio 1440×900, contador interceptado): inicio, mundo, radar, biblioteca,
+  búsqueda, ajustes y respaldo sin errores de JavaScript; una visita por carga y por cambio de ruta, con UTM.
+  Solo fallan logotipos de NRJ que bloquean la carga desde otros orígenes (se muestran iniciales).
+- Publicación: assets primero e `index.html`/`privacidad.html`/`terminos.html` atómicos, con copias en
+  `/opt/onda/releases/web-076-before-*.bak`. API, SQL y APK sin cambios. Comprobado por Cloudflare: JS/CSS
+  idénticos al export, etiqueta GoatCounter presente y visitas enviadas (interceptadas en la verificación).
+
+Las notas siguientes son históricas.
+
 # Progreso — retiro de emisoras y canal para titulares, ONDA 0.7.6, 2026-11-19
 
 Objetivo: poder atender en minutos un reclamo de propiedad intelectual sin desplegar código, y dejar la ficha
