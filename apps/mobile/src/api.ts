@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { t, type TKey } from './i18n';
 
 export const apiBase = process.env.EXPO_PUBLIC_API_URL ?? (Platform.OS === 'web' ? 'http://localhost:5080' : 'http://10.0.2.2:5080');
 
@@ -6,11 +7,11 @@ export class ApiError extends Error {
   constructor(message: string, readonly status: number) {super(message);}
 }
 
-const messages: Record<number, string> = {
-  0: 'Sin conexión con ONDA. Revisa tu internet e inténtalo de nuevo.',
-  408: 'El catálogo tardó demasiado en responder. Inténtalo de nuevo.',
-  429: 'Demasiadas consultas seguidas. Espera unos segundos.',
-  503: 'El catálogo de radios no está disponible ahora mismo.',
+const messages: Record<number, TKey> = {
+  0: 'errors.api0',
+  408: 'errors.api408',
+  429: 'errors.api429',
+  503: 'errors.api503',
 };
 
 /** Fetch with a hard timeout that also honours the caller's AbortSignal (TanStack Query cancellation). */
@@ -29,14 +30,14 @@ export async function request<T>(path: string, {signal, timeoutMs = 15000, metho
     if (!response.ok) {
       let detail = '';
       try {detail = ((await response.json()) as {detail?: string}).detail ?? '';} catch {/* not JSON */}
-      throw new ApiError(messages[response.status] ?? (detail || 'No se pudo completar la solicitud.'), response.status);
+      throw new ApiError((messages[response.status] ? t(messages[response.status]) : detail || t('errors.apiGeneric')), response.status);
     }
     return await response.json() as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    if (timedOut) throw new ApiError(messages[408], 408);
+    if (timedOut) throw new ApiError(t(messages[408]), 408);
     if (signal?.aborted) throw error;
-    throw new ApiError(messages[0], 0);
+    throw new ApiError(t(messages[0]), 0);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', forward);

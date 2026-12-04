@@ -19,6 +19,7 @@ import {request} from '../src/api';
 import {watchQuickAccess} from '../src/quick-access';
 import {useWebAnalytics} from '../src/analytics';
 import {usePageTitle} from '../src/page-title';
+import { t as translate, useT } from '../src/i18n';
 const queryClient = new QueryClient();
 const REFRESH_EVERY_MS = 24 * 60 * 60 * 1000;
 
@@ -49,12 +50,12 @@ function syncCountry() {
 
 /** Shown once after withdrawn stations were removed from the library during the daily refresh. */
 function RemovedNotice() {
-  const c = useTheme(); const count = useLibrary(x => x.removedNotice); const dismiss = useLibrary(x => x.dismissRemovedNotice);
+  const c = useTheme(); const t = useT(); const count = useLibrary(x => x.removedNotice); const dismiss = useLibrary(x => x.dismissRemovedNotice);
   if (!count) return null;
-  return <Pressable accessibilityRole="button" accessibilityLabel="Cerrar aviso" onPress={dismiss}
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('removed.close')} onPress={dismiss}
     style={{marginHorizontal: 16, marginTop: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, flexDirection: 'row', alignItems: 'center', gap: 10}}>
-    <Label style={{flex: 1, fontSize: 13}}>{count === 1 ? 'Una emisora guardada ya no está disponible' : `${count} emisoras guardadas ya no están disponibles`} y se quitó de tu biblioteca.</Label>
-    <Label style={{color: c.primaryText, fontWeight: '700', fontSize: 13}}>Cerrar</Label>
+    <Label style={{flex: 1, fontSize: 13}}>{t('removed.notice', {count})}</Label>
+    <Label style={{color: c.primaryText, fontWeight: '700', fontSize: 13}}>{t('common.close')}</Label>
   </Pressable>;
 }
 
@@ -64,7 +65,7 @@ export default function RootLayout() {
   usePageTitle();
   useWebAnalytics();
   useEffect(() => {
-    prepareAudio().catch(() => setError('No se pudo configurar el audio. Reinicia la aplicación.'));
+    prepareAudio().catch(() => setError(translate('errors.audioSetup')));
     const quickAccess = watchQuickAccess();
     const metadata = watchNowPlaying(player, (path, signal) => request<MetadataReply>(path, {signal, timeoutMs: 12000}));
     const network = NetInfo.addEventListener(s => {const connected = s.isConnected !== false && s.isInternetReachable !== false; onlineManager.setOnline(connected); player.setOnline(connected);});

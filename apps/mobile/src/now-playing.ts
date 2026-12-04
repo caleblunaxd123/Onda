@@ -1,11 +1,13 @@
 import type {Station} from './types';
 import type {PlayerEngine} from './player-engine';
+import { t } from './i18n';
+import { countryName } from './i18n/names';
 
 export const stationArtwork = (station: Station) => station.artworkUrl ?? 'https://onda.lunalav.pe/brand/onda-radio.png';
 export const lockScreenMetadata = (station: Station, title: string | null) => ({
   title: title || station.name,
-  artist: title ? station.name : ['Radio en directo', station.country].filter(Boolean).join(' · '),
-  albumTitle: 'ONDA · El mundo suena aquí', artworkUrl: stationArtwork(station),
+  artist: title ? station.name : [t('nowPlaying.live'), countryName(station.countryCode, station.country)].filter(Boolean).join(' · '),
+  albumTitle: t('nowPlaying.album'), artworkUrl: stationArtwork(station),
 });
 export type MetadataReply = {stationId: string; source: number; status: 'available' | 'unavailable' | 'unsupported'; title: string | null; observedAt: string | null};
 type Getter = (path: string, signal: AbortSignal) => Promise<MetadataReply>;

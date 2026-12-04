@@ -1,4 +1,5 @@
 import type { PlaybackState, Station } from './types';
+import { t } from './i18n';
 export type NativeStatus = {playing: boolean; loaded: boolean; buffering: boolean; error?: boolean; finished?: boolean};
 export type Handle = {play(): void; pause(): void; dispose(): void; setVolume?(value: number): void; setMetadata?(title: string | null): void};
 export type Snapshot = {
@@ -51,7 +52,7 @@ export class PlayerEngine {
     this.release(); this.wanted = true;
     this.sourceList = streamSources(station); this.sourceIndex = 0; this.sourceAttempts = 0; this.totalAttempts = 0;
     this.update({station, nowPlaying: null, metadataState: 'idle', error: null, sources: this.sourceList.length, source: 0, attempt: 0, streamUrl: this.sourceList[0] ?? null});
-    if (this.sourceList.length === 0) {this.wanted = false; this.update({state: 'error', error: 'Esta emisora no ofrece una transmisión HTTPS compatible.'}); return;}
+    if (this.sourceList.length === 0) {this.wanted = false; this.update({state: 'error', error: t('errors.noHttps')}); return;}
     this.connect();
   };
   /** Manual retry after an error: starts again from the first source. */
@@ -62,7 +63,7 @@ export class PlayerEngine {
   private connect() {
     const station = this.snapshot.station;
     if (!station || !this.wanted) return;
-    if (!this.online) {this.update({state: 'error', error: 'Sin conexión. Se retomará cuando vuelva internet.'}); return;}
+    if (!this.online) {this.update({state: 'error', error: t('errors.offline')}); return;}
     const streamUrl = this.sourceList[this.sourceIndex];
     this.totalAttempts++;
     this.update({state: 'connecting', streamUrl, source: this.sourceIndex + 1, attempt: this.sourceAttempts + 1, nowPlaying: null, metadataState: 'idle'});
@@ -96,13 +97,13 @@ export class PlayerEngine {
   private fail() {
     this.release(); this.watchdog = undefined;
     if (!this.wanted) return;
-    if (!this.online) {this.update({state: 'error', error: 'Sin conexión. Se retomará cuando vuelva internet.'}); return;}
+    if (!this.online) {this.update({state: 'error', error: t('errors.offline')}); return;}
     if (this.totalAttempts >= MAX_TOTAL_ATTEMPTS) {this.giveUp(); return;}
     this.sourceAttempts++;
     if (this.sourceAttempts >= (this.sourceList.length > 1 ? RETRIES_PER_SOURCE : RETRIES_SINGLE_SOURCE)) {
       if (this.sourceIndex + 1 >= this.sourceList.length) {this.giveUp(); return;}
       this.sourceIndex++; this.sourceAttempts = 0;
-      this.update({state: 'connecting', error: `Probando fuente alternativa ${this.sourceIndex + 1} de ${this.sourceList.length}…`});
+      this.update({state: 'connecting', error: t('errors.tryingSource', {source: this.sourceIndex + 1, sources: this.sourceList.length})});
       this.retry = setTimeout(() => this.connect(), 500);
       return;
     }
@@ -112,7 +113,7 @@ export class PlayerEngine {
   }
   private giveUp() {
     this.wanted = false;
-    this.update({state: 'error', error: this.sourceList.length > 1 ? 'Ninguna de las fuentes de esta emisora responde. Reintenta o elige otra.' : 'La emisora no responde. Reintenta o elige otra.'});
+    this.update({state: 'error', error: t(this.sourceList.length > 1 ? 'errors.noSourceResponds' : 'errors.noResponse')});
   }
   /** Stops and forgets the current station when ONDA withdrew it, so it cannot keep playing or be resumed. */
   stopIfRemoved = (ids: string[]) => {
@@ -129,7 +130,7 @@ export class PlayerEngine {
   setOnline = (online: boolean) => {
     if (this.online === online) return;
     this.online = online;
-    if (!online && this.wanted) {this.release(); this.watchdog = undefined; this.update({state: 'error', error: 'Sin conexión. Se retomará cuando vuelva internet.'});}
+    if (!online && this.wanted) {this.release(); this.watchdog = undefined; this.update({state: 'error', error: t('errors.offline')});}
     else if (online && this.wanted) {this.sourceAttempts = 0; this.totalAttempts = 0; this.connect();}
   };
   /** Reject delayed metadata from an old station/source, including after pause or failover. */

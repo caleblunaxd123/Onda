@@ -8,9 +8,10 @@ import {useTheme} from './theme';
 import {IconButton, Label, Muted, OptionPicker, flag, formatCount} from './ui';
 import type {Bounds} from './geo';
 import {Ionicons} from './icons';
+import {useT} from './i18n';
 
 export default function WorldExperience() {
-  const c = useTheme(); const e = useWorldExplorer(); const desktop = useDesktop();
+  const c = useTheme(); const t = useT(); const e = useWorldExplorer(); const desktop = useDesktop();
   const globe = useRef<GlobeHandle>(null); const centered = useRef(false);
   const [ready, setReady] = useState(false); const [expanded, setExpanded] = useState(false);
   const [countryOpen, setCountryOpen] = useState(false); const [mode, setMode] = useState<'earth' | 'streets'>('earth'); const [error, setError] = useState('');
@@ -31,30 +32,30 @@ export default function WorldExperience() {
       <GlobeMap ref={globe} features={e.features} selectedId={e.selectedId} onReady={() => setReady(true)} onError={setError}
         onViewport={e.onViewport} onSelect={e.select} onGroup={() => {e.select(null);}}/>
       <View style={{position: 'absolute', left: 12, top: 12, right: 72, gap: 8}}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Buscar país o ciudad" onPress={() => setCountryOpen(true)} style={{flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 48, borderRadius: 18, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border}}>
-          <Ionicons name="search" color={c.primaryText} size={20}/><View style={{flex: 1}}><Label numberOfLines={1} style={{fontWeight: '800'}}>{countryName ? `${flag(e.country)} ${countryName}` : 'Explora el planeta'}</Label><Muted style={{fontSize: 11}}>Buscar país o ciudad</Muted></View><Ionicons name="chevron-down" color={c.muted} size={17}/>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('globe.searchPlace')} onPress={() => setCountryOpen(true)} style={{flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 48, borderRadius: 18, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border}}>
+          <Ionicons name="search" color={c.primaryText} size={20}/><View style={{flex: 1}}><Label numberOfLines={1} style={{fontWeight: '800'}}>{countryName ? `${flag(e.country)} ${countryName}` : t('globe.explore')}</Label><Muted style={{fontSize: 11}}>{t('globe.searchPlace')}</Muted></View><Ionicons name="chevron-down" color={c.muted} size={17}/>
         </Pressable>
-        {!!error && <Pressable accessibilityRole="button" accessibilityLabel="Ver lista de emisoras" onPress={() => setExpanded(true)} style={{padding: 10, borderRadius: 12, backgroundColor: c.bg}}><Muted>{error}</Muted></Pressable>}
+        {!!error && <Pressable accessibilityRole="button" accessibilityLabel={t('globe.seeList')} onPress={() => setExpanded(true)} style={{padding: 10, borderRadius: 12, backgroundColor: c.bg}}><Muted>{error}</Muted></Pressable>}
       </View>
       <View style={{position: 'absolute', right: 10, top: 12, gap: 8}}>
-        <IconButton icon="globe-outline" label="Ver globo completo" onPress={() => {setExpanded(false); globe.current?.send({type: 'home'});}}/>
-        <IconButton icon="add" label="Acercar" onPress={() => globe.current?.send({type: 'zoom', delta: 1})}/>
-        <IconButton icon="remove" label="Alejar" onPress={() => globe.current?.send({type: 'zoom', delta: -1})}/>
-        <IconButton icon="navigate" label="Centrar en mi país (sin GPS)" onPress={() => fit(e.countries.data?.find(x => x.code === e.preferred)?.bounds ?? null)}/>
-        <IconButton icon={mode === 'earth' ? 'map-outline' : 'earth-outline'} label={mode === 'earth' ? 'Ver mapa con calles y nombres' : 'Ver Tierra con imágenes NASA'} onPress={() => {const value = mode === 'earth' ? 'streets' : 'earth'; setMode(value); setError(''); globe.current?.send({type: 'mode', value});}}/>
+        <IconButton icon="globe-outline" label={t('globe.home')} onPress={() => {setExpanded(false); globe.current?.send({type: 'home'});}}/>
+        <IconButton icon="add" label={t('globe.zoomIn')} onPress={() => globe.current?.send({type: 'zoom', delta: 1})}/>
+        <IconButton icon="remove" label={t('globe.zoomOut')} onPress={() => globe.current?.send({type: 'zoom', delta: -1})}/>
+        <IconButton icon="navigate" label={t('globe.center')} onPress={() => fit(e.countries.data?.find(x => x.code === e.preferred)?.bounds ?? null)}/>
+        <IconButton icon={mode === 'earth' ? 'map-outline' : 'earth-outline'} label={t(mode === 'earth' ? 'globe.streets' : 'globe.earth')} onPress={() => {const value = mode === 'earth' ? 'streets' : 'earth'; setMode(value); setError(''); globe.current?.send({type: 'mode', value});}}/>
       </View>
       {!desktop && !expanded && <View style={{position: 'absolute', bottom: 38, left: 10, right: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, padding: 12, gap: 8}}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ver emisoras de esta zona" onPress={() => setExpanded(true)} style={{flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 10}}>
-          <View style={{flex: 1}}><Label numberOfLines={1} style={{fontWeight: '800', fontSize: 17}}>{e.region || countryName || 'Radios en esta zona'}</Label><Muted>{e.total === null ? 'Buscando emisoras…' : `${formatCount(e.total)} emisoras · Ver lista`}</Muted></View><Ionicons name="chevron-up" color={c.primaryText} size={22}/>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('globe.zoneStations')} onPress={() => setExpanded(true)} style={{flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 10}}>
+          <View style={{flex: 1}}><Label numberOfLines={1} style={{fontWeight: '800', fontSize: 17}}>{e.region || countryName || t('globe.radiosHere')}</Label><Muted>{e.total === null ? t('world.searching') : t('globe.countList', {stations: t('common.stations', {count: e.total})})}</Muted></View><Ionicons name="chevron-up" color={c.primaryText} size={22}/>
         </Pressable>
-        {e.selected ? <SelectedStation station={e.selected} onClose={() => e.select(null)}/> : <Muted style={{fontSize: 11}}>Gira el globo. Toca un punto; si agrupa radios, acércate.</Muted>}
+        {e.selected ? <SelectedStation station={e.selected} onClose={() => e.select(null)}/> : <Muted style={{fontSize: 11}}>{t('globe.hint')}</Muted>}
       </View>}
       {!desktop && expanded && <View style={{position: 'absolute', top: '25%', bottom: 0, left: 0, right: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden', backgroundColor: c.bg, borderWidth: 1, borderColor: c.border}}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Volver al globo" onPress={() => setExpanded(false)} style={{flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: 48, borderBottomWidth: 1, borderColor: c.border}}><Ionicons name="chevron-down" color={c.primaryText} size={20}/><Label style={{fontWeight: '700'}}>Volver al globo</Label></Pressable>{panel}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('globe.back')} onPress={() => setExpanded(false)} style={{flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: 48, borderBottomWidth: 1, borderColor: c.border}}><Ionicons name="chevron-down" color={c.primaryText} size={20}/><Label style={{fontWeight: '700'}}>{t('globe.back')}</Label></Pressable>{panel}
       </View>}
     </View>
     {desktop && <View style={{width: 360, borderLeftWidth: 1, borderColor: c.border}}>{panel}</View>}
-    {countryOpen && <OptionPicker title="Elige un país para explorar" selected={e.country} onClose={() => setCountryOpen(false)} loading={e.countries.isPending} error={e.countries.error?.message} retry={() => e.countries.refetch()}
+    {countryOpen && <OptionPicker title={t('globe.pickCountry')} selected={e.country} onClose={() => setCountryOpen(false)} loading={e.countries.isPending} error={e.countries.error?.message} retry={() => e.countries.refetch()}
       options={(e.countries.data ?? []).map(x => ({value: x.code, label: x.name, leading: flag(x.code), detail: formatCount(x.count)}))}
       onSelect={code => {e.setCountry(code); fit(e.countries.data?.find(x => x.code === code)?.bounds ?? null); setCountryOpen(false); setExpanded(true);}}/>}
   </View>;

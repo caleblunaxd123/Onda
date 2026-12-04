@@ -4,12 +4,13 @@ import {router, useLocalSearchParams} from 'expo-router';
 import {useLibrary, useLibraryHydrated} from './library';
 import {player, prepareAudio, isActive} from './player';
 import {Button, Label, Muted, Page, ScreenHeader} from './ui';
+import {t as translate, useT} from './i18n';
 
 /** An external shortcut can only resolve a saved favorite, never an arbitrary stream URL. */
 export default function QuickPlay() {
   const {id} = useLocalSearchParams<{id?: string | string[]}>(); const hydrated = useLibraryHydrated();
   const station = useLibrary(s => s.favorites.find(item => item.id === id));
-  const [error, setError] = useState(''); const handled = useRef<string | null>(null);
+  const t = useT(); const [error, setError] = useState(''); const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!hydrated) return;
     const key = typeof id === 'string' ? id : '';
@@ -22,9 +23,9 @@ export default function QuickPlay() {
       const current = player.getSnapshot();
       if (current.station?.id !== station.id || !isActive(current.state)) player.select(station);
       router.replace('/player');
-    }).catch(() => {if (!disposed) {handled.current = null; setError('No se pudo abrir el audio. Intenta desde tu biblioteca.');}});
+    }).catch(() => {if (!disposed) {handled.current = null; setError(translate('quickPlay.audioFailed'));}});
     return () => {disposed = true; handled.current = null;};
   }, [hydrated, id, station]);
-  const message = error || (hydrated && !station ? 'Esta emisora ya no está en tus favoritas. Elige otra desde tu biblioteca.' : '');
-  return <View style={{flex: 1}}><ScreenHeader title="Tus favoritas" back/><Page><Label>{message || 'Abriendo tu emisora…'}</Label>{message ? <><Muted>Tu biblioteca se conserva.</Muted><Button title="Ir a mi biblioteca" onPress={() => router.replace('/library')}/></> : null}</Page></View>;
+  const message = error || (hydrated && !station ? t('quickPlay.missing') : '');
+  return <View style={{flex: 1}}><ScreenHeader title={t('home.favorites')} back/><Page><Label>{message || t('quickPlay.opening')}</Label>{message ? <><Muted>{t('quickPlay.kept')}</Muted><Button title={t('quickPlay.goLibrary')} onPress={() => router.replace('/library')}/></> : null}</Page></View>;
 }

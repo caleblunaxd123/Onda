@@ -1,5 +1,6 @@
 import { Platform, useColorScheme, type ViewStyle } from 'react-native';
 import { useLibrary } from './library';
+import { t, type TKey } from './i18n';
 export const tokens = {space: [0, 4, 8, 12, 16, 24, 32, 48], radius: {small: 12, card: 20, pill: 99}};
 
 export type ThemeId = 'immersive' | 'aurora' | 'sunset' | 'midnight' | 'dark' | 'light';
@@ -75,14 +76,14 @@ const midnight: Palette = {...dark, id: 'midnight', bg: '#000000', surface: '#0F
 const palettes: Record<ThemeId, Palette> = {immersive, aurora, sunset, midnight, dark, light};
 
 /** Theme picker order and names. Inmersivo ONDA is the default identity and stays first. */
-export const themeOptions: {id: ThemeId | 'system'; label: string; detail: string}[] = [
-  {id: 'immersive', label: 'Inmersivo ONDA', detail: 'El tema principal de ONDA'},
-  {id: 'aurora', label: 'Aurora', detail: 'Verde azulado, como la aurora boreal'},
-  {id: 'sunset', label: 'Atardecer', detail: 'Coral, ámbar y magenta'},
-  {id: 'midnight', label: 'Medianoche', detail: 'Negro puro, ideal para pantallas OLED'},
-  {id: 'dark', label: 'Oscuro', detail: 'Azul noche sin efectos'},
-  {id: 'light', label: 'Claro', detail: 'Fondo claro para el día'},
-  {id: 'system', label: 'Automático', detail: 'Claro u oscuro según tu dispositivo'},
+export const themeOptions: {id: ThemeId | 'system'; label: TKey; detail: TKey}[] = [
+  {id: 'immersive', label: 'themes.immersive', detail: 'themes.immersiveDetail'},
+  {id: 'aurora', label: 'themes.aurora', detail: 'themes.auroraDetail'},
+  {id: 'sunset', label: 'themes.sunset', detail: 'themes.sunsetDetail'},
+  {id: 'midnight', label: 'themes.midnight', detail: 'themes.midnightDetail'},
+  {id: 'dark', label: 'themes.dark', detail: 'themes.darkDetail'},
+  {id: 'light', label: 'themes.light', detail: 'themes.lightDetail'},
+  {id: 'system', label: 'themes.system', detail: 'themes.systemDetail'},
 ];
 export const themeIds = themeOptions.map(t => t.id);
 export const paletteFor = (id: ThemeId) => palettes[id];
@@ -98,22 +99,22 @@ export function useTheme(): Palette {
   return palettes[setting] ?? immersive;
 }
 
-/** Mood palette from the owner's reference: soft tinted tiles with a saturated icon. */
+/** Mood palette from the owner's reference: soft tinted tiles with a saturated icon. `name` is a translation key. */
 export const moods = [
-  {name: 'Relajarme', tag: 'chillout', icon: 'leaf', color: '#27A86B'},
-  {name: 'Concentrarme', tag: 'ambient', icon: 'headset', color: '#7A5AF0'},
-  {name: 'Energía', tag: 'dance', icon: 'flash', color: '#E58A13'},
-  {name: 'Romántico', tag: 'romantic', icon: 'heart', color: '#E5487E'},
-  {name: 'Nostalgia', tag: 'oldies', icon: 'disc', color: '#1E9DB5'},
-  {name: 'Noticias', tag: 'news', icon: 'newspaper', color: '#6C63E8'},
-  {name: 'Deportes', tag: 'sports', icon: 'football', color: '#3F9E3A'},
-  {name: 'Descubrir', tag: 'world music', icon: 'planet', color: '#2E86E8'},
+  {name: 'moods.chillout', tag: 'chillout', icon: 'leaf', color: '#27A86B'},
+  {name: 'moods.ambient', tag: 'ambient', icon: 'headset', color: '#7A5AF0'},
+  {name: 'moods.dance', tag: 'dance', icon: 'flash', color: '#E58A13'},
+  {name: 'moods.romantic', tag: 'romantic', icon: 'heart', color: '#E5487E'},
+  {name: 'moods.oldies', tag: 'oldies', icon: 'disc', color: '#1E9DB5'},
+  {name: 'moods.news', tag: 'news', icon: 'newspaper', color: '#6C63E8'},
+  {name: 'moods.sports', tag: 'sports', icon: 'football', color: '#3F9E3A'},
+  {name: 'moods.worldMusic', tag: 'world music', icon: 'planet', color: '#2E86E8'},
 ] as const;
 
 /** Greeting from the device's local time: 05–11 días, 12–18 tardes, otherwise noches. */
 export function greeting(date = new Date()) {
   const hour = date.getHours();
-  if (hour >= 5 && hour < 12) return {text: 'Buenos días', icon: 'sunny' as const};
-  if (hour >= 12 && hour < 19) return {text: 'Buenas tardes', icon: 'partly-sunny' as const};
-  return {text: 'Buenas noches', icon: 'moon' as const};
+  if (hour >= 5 && hour < 12) return {text: t('greeting.morning'), icon: 'sunny' as const};
+  if (hour >= 12 && hour < 19) return {text: t('greeting.afternoon'), icon: 'partly-sunny' as const};
+  return {text: t('greeting.night'), icon: 'moon' as const};
 }
