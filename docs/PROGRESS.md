@@ -1,3 +1,204 @@
+# Progreso — web 0.7.6 con GoatCounter, 2026-12-03
+
+Web `onda.lunalav.pe` actualizada de 0.7.4 a 0.7.6 desde `feat/web-goatcounter` (`8d5ca5e`): incluye retiro de
+emisoras (limpieza de bibliotecas con `removed`), «Legal y contacto» y la medición de visitas con GoatCounter
+(sitio `ondaradio`), solo en la web y solo en el host de producción.
+
+- Revisión: la inyección (`scripts/inject-goatcounter.cjs`) usaba un `return` de nivel superior que rompía
+  `npm run lint`; corregido. La política añade navegador/sistema y tamaño de pantalla, que GoatCounter registra.
+  `count.js` también envía la cadena de consulta (`q`) para detectar campañas; GoatCounter solo extrae
+  `ref`/`utm_*` de ella.
+- QA local (móvil 390×844 y escritorio 1440×900, contador interceptado): inicio, mundo, radar, biblioteca,
+  búsqueda, ajustes y respaldo sin errores de JavaScript; una visita por carga y por cambio de ruta, con UTM.
+  Solo fallan logotipos de NRJ que bloquean la carga desde otros orígenes (se muestran iniciales).
+- Publicación: assets primero e `index.html`/`privacidad.html`/`terminos.html` atómicos, con copias en
+  `/opt/onda/releases/web-076-before-*.bak`. API, SQL y APK sin cambios. Comprobado por Cloudflare: JS/CSS
+  idénticos al export, etiqueta GoatCounter presente y visitas enviadas (interceptadas en la verificación).
+
+Las notas siguientes son históricas.
+
+# Progreso — retiro de emisoras y canal para titulares, ONDA 0.7.6, 2026-11-19
+
+Objetivo: poder atender en minutos un reclamo de propiedad intelectual sin desplegar código, y dejar la ficha
+legal completa (privacidad, términos, contacto) para reducir el riesgo de retiro de la app en Google Play.
+
+- Backend `f65b3bd`: reglas `BlockedStations` (id, stream normalizado u homepage) y migración `StationBlocks`
+  (aditiva). Las emisoras bloqueadas quedan ocultas en catálogo, búsquedas, mapa, facetas, variantes y modo live;
+  la sincronización no las reactiva. `lookup` devuelve `removed` y `GET /stations/{id}` responde 410.
+  Administración con `X-Admin-Key` (`Admin__ApiKey`), vaciado inmediato de cachés y reportes `owner_takedown`
+  prioritarios. Procedimiento y `curl`: [TAKEDOWN](TAKEDOWN.md).
+- App 0.7.6/code17: limpia favoritas, colecciones e historial al recibir `removed`, detiene el reproductor si
+  sonaba una emisora retirada y avisa una vez. Reporte «Soy titular… solicito su retiro» con el correo de contacto
+  (sin pedir datos nuevos: Seguridad de los datos no cambia, ver [PLAY_DATA_SAFETY](PLAY_DATA_SAFETY.md)).
+  Ajustes → «Legal y contacto».
+- Web: `privacidad.html` actualizada y `terminos.html` nueva, publicadas en `onda.lunalav.pe` (mismas URL).
+- Pruebas: backend 117/117 con SQL Server real (10 nuevas), móvil 64/64, TypeScript y ESLint.
+- Producción 2026-11-19: respaldo cifrado verificado con restauración (`Onda-20261119T161037Z.bak.enc`),
+  migración aplicada con la credencial de migraciones, imagen `onda-api:20261119-076-blocks` probada en un
+  contenedor aparte (bloqueo de prueba sobre un id inexistente, 410, 401 sin clave) y activada. La clave de
+  administración está en `/opt/onda/secrets/admin.key` (root) y en `%USERPROFILE%\.onda-admin\admin-key.txt`.
+  Rollback: `/opt/onda/releases/blocks-076-before-{env,compose}.bak`; la migración es compatible con la imagen
+  anterior.
+- AAB `dist/ONDA-0.7.6-play.aab` (74.789.059 bytes, SHA256
+  `fcd0e660127f4ac27fea301c261e041af12f372125ba6a6537e4a4953df7bd9c`) firmado con la clave de subida.
+  Subido a la prueba cerrada como versión 17 (0.7.6) y enviado a revisión el 2026-11-19 junto con las capturas
+  nuevas de la ficha (sin logotipos de emisoras). Play avisó de que `android.hardware.screen.portrait` queda
+  obligatoria (la orientación vertical fija excluye tablets y ordenadores); se aceptó como en 0.7.5 y queda
+  pendiente declararla opcional en la próxima versión. La web SPA sigue en 0.7.4 (compatible: ignora `removed`).
+
+Las notas siguientes son históricas.
+
+# Progreso — nombres de países, ONDA 0.7.4, 2026-10-29
+
+Web y APK 0.7.4/code15 publicados desde `c3906b6` en la [PR #6](https://github.com/caleblunaxd123/Onda/pull/6),
+apilada sobre #5. Conserva respaldo, widget y globo de 0.7.3.
+
+- Nombres de países sobre las imágenes de la Tierra: español preferido y nombre local/latino como
+  alternativa si no existe traducción. Tamaño progresivo, halo y colisiones evitan textos superpuestos;
+  países pequeños aparecen al acercarse. Datos OpenFreeMap/OpenMapTiles/OSM, fuente vectorial hasta zoom 5.
+- La vista alternativa de calles también prioriza español en las capas de etiquetas compatibles.
+- Tipos/lint, 62 pruebas cliente, export web y APK correctos. CI backend/móvil de `c3906b6` correcta:
+  [push](https://github.com/caleblunaxd123/Onda/actions/runs/40972714198) y
+  [PR](https://github.com/caleblunaxd123/Onda/actions/runs/40972720397).
+- QA visual en navegador de escritorio y 390×844: globo, nombres, zoom y cambio a calles, sin errores
+  de consola. Capturas `web-074-countries-mobile.png` y `web-074-countries-production.png` en screenshots.
+- Publicación estática con copias verificadas y rollback. API conserva su contenedor e imagen
+  `onda-api:20261028-072-metadata`; sin cambios SQL/Compose/DNS ni reinicio.
+- HTML (excluyendo solo beacon Cloudflare), JS/CSS y APK públicos coinciden con los artefactos locales.
+  Ready 200 y feed Perú correctos. Registro privado `/opt/onda/releases/library-074-release.json`.
+- APK: [0.7.4 build15.1](https://onda.lunalav.pe/downloads/ONDA-beta.apk?v=0.7.4&build=15.1),
+  119.676.648 bytes, SHA256 `c12f9a006f6e85628ceb33985eaf664c15c2727832c43847e136eedf28236080`.
+  Firma beta anterior y tres ABI conservadas, sin GPS/micrófono ni permisos nuevos.
+- No se repitió QA física para 0.7.4. Sigue pendiente probar el widget con proceso cerrado en teléfono:
+  los cierres de QEMU descritos abajo impiden declararlo aprobado. Reconocimiento de audio sigue como propuesta.
+
+Las notas siguientes son históricas.
+
+# Progreso — biblioteca portátil y Tierra ONDA 0.7.3, 2026-10-29
+
+Web y APK 0.7.3/code14 publicados desde `f370570` en la [PR #6](https://github.com/caleblunaxd123/Onda/pull/6),
+apilada sobre #5. La API sigue en `onda-api:20261028-072-metadata`, mismo contenedor y tiempo de inicio.
+Sin migraciones SQL, reinicios de API, servicios nuevos, DNS ni suscripciones.
+
+- Respaldo JSON de favoritas/colecciones en Biblioteca y Ajustes; selector de guardado Android,
+  descarga web, validación y confirmación antes de combinar. Conserva lo existente y evita duplicados.
+  No sube archivos a ONDA ni exporta historial/ajustes/cuentas. Límite de 5 MiB.
+- Widget Android 4×2, redimensionable, y accesos de launcher a las tres primeras favoritas.
+  Abre el único reproductor; sin motor de audio adicional ni actualizaciones periódicas.
+  IDs guardados exclusivamente. Corregidos categoría launcher e intent inicial al restaurar una tarea.
+- Globo MapLibre esférico en web/Android, imágenes NASA Blue Marble, puntos pequeños y sin números
+  sobre el territorio; vista alternativa de calles OpenFreeMap. Lista móvil desplegable, país/ciudad,
+  hitbox mayor que el punto y filtros conservados. Son imágenes compuestas, no satélite en directo.
+- Quitados del manifest permisos heredados de almacenamiento general, overlay y biometría;
+  continúan HTTPS, tres ABI y misma firma beta, sin GPS/micrófono.
+- 62 pruebas del cliente, tipos/lint, export web y APK correctos. CI de `f370570` correcta:
+  [push](https://github.com/caleblunaxd123/Onda/actions/runs/40897293795) y
+  [PR](https://github.com/caleblunaxd123/Onda/actions/runs/40897305999).
+- QA web: exportar/reimportar, combinación idempotente, importar el respaldo real de Android,
+  móvil 390×844, búsqueda Perú/Lima, calles y controles del globo. La web pública carga el globo nuevo
+  tras recargar; HTML de todas las rutas principales y assets coinciden con el export.
+- QA Android: instalación sobre la biblioteca anterior conservó Radio La Zona Urbana, RTL y su colección.
+  Guardado mediante selector del sistema, reimportación sin duplicados, globo real y widget 4×2 comprobados.
+  El widget abrió RTL y MediaSession indicó PLAYING durante la prueba con el proceso existente.
+- **Pendiente:** confirmar el widget con el proceso cerrado en un teléfono físico. QEMU se cerró repetidamente
+  con excepción Windows `0xc0000005` durante esta prueba, incluso con renderizado por software; no se
+  declara aprobada. El enlace directo frío se reprodujo, pero no sustituye esa prueba del widget.
+  Las correcciones de entrega de intents están compiladas; no se atribuye el fallo del emulador a teléfonos.
+- El usuario reportó funcionamiento perfecto en tres teléfonos de la app previa; no constan modelos/versión
+  exactos y no equivale a validación física de este nuevo widget/globo.
+- Publicación con copias verificadas de index/APK anteriores y sustitución atómica. Registro privado
+  `/opt/onda/releases/library-073-release.json`. Ready 200, API sin cambio de contenedor,
+  APK público y JS/CSS coinciden con los artefactos locales. Capturas `docs/screenshots/*073*`.
+
+APK: [0.7.3 build14.1](https://onda.lunalav.pe/downloads/ONDA-beta.apk?v=0.7.3&build=14.1),
+119.674.440 bytes, SHA256 `82cb274fe0c2aa91ec15cfbbc99812282b5832ae5cd42a965a9e7717bfa02eff`.
+Sigue siendo beta con firma de depuración, no publicación en tiendas. Reconocimiento musical bajo demanda
+solicitado por el usuario: propuesta documentada, sin proveedor configurado ni reconocimiento simulado.
+Ver [funcionamiento y límites](LIBRARY_BACKUP_AND_GLOBE.md). Las notas siguientes son históricas.
+
+# Progreso — canción actual y MediaSession 0.7.2, 2026-10-28
+
+API, web y APK 0.7.2/code13 publicados desde `a11779c` (PR #5, apilada sobre #4).
+API `onda-api:20261028-072-metadata`, sin migraciones SQL ni cambios de otros servicios del VPS.
+
+- Texto ICY real, efímero, solo para la emisora/fuente activa; sin reconocimiento musical ni IA.
+  Aparece en reproductor y barra inferior de web/Android. Fuentes sin ICY muestran título no disponible.
+- MediaSession: canción como título, emisora como artista, logo o marca ONDA. El sistema controla
+  apariencia/colores; no se impone una interfaz sobre el bloqueo. Ver `docs/NOW_PLAYING.md`.
+- 107 pruebas backend con SQL real, 47 cliente, tipos/lint, export y APK correctos. CI `a11779c`:
+  [push](https://github.com/caleblunaxd123/Onda/actions/runs/40802390154) y
+  [PR](https://github.com/caleblunaxd123/Onda/actions/runs/40802511935), backend/móvil correctos.
+- Candidata en Contabo contra SQL actual: ready, catálogo y canción de SomaFM correctos;
+  rutas sociales siguen 404. Sondeos con DNS/IP pública fijada, HTTPS y presupuesto acotado.
+- Corregida la caché HTTP general de cinco minutos: esta ruta usa NoCache/no-store y solo la
+  caché breve específica de metadatos. Prueba de regresión incluida.
+- Emulador: code13 instalado sobre code12 sin borrar favoritos. SomaFM publicó varios títulos;
+  MediaSession y panel de ajustes rápidos mostraron canción, estación y artwork; el botón del
+  sistema Pausa dejó la sesión PAUSED. No se afirma QA de bloqueo en teléfonos físicos ni de iOS.
+- Respaldo cifrado `Onda-20261029T013714Z.bak.enc`, restauración en base separada y catálogo
+  comprobados, además de archivo cifrado de adjuntos. Timestamp del archivo en UTC.
+  Copias privadas env/index/APK en `/opt/onda/releases/metadata-072-before-*`; rollback documentado.
+- HTML de la app comprobado excluyendo solo el beacon existente de Cloudflare; CSS/JS y APK públicos
+  coinciden con el build. Marca ONDA de fallback devuelve 200 también con User-Agent Android.
+
+APK: [0.7.2 build13.1](https://onda.lunalav.pe/downloads/ONDA-beta.apk?v=0.7.2&build=13.1),
+117.288.967 bytes, SHA256 `acb3a62700cde744ebb6bdf4890196386aa85c17234250c4ee5b6ac1c5ce9a0f`.
+Firma beta compatible, tres ABI, HTTPS, sin GPS/micrófono. Pruebas físicas y tienda siguen pendientes.
+Las notas siguientes son históricas.
+
+# Progreso — ONDA Experience 0.7.1, 2026-10-28
+
+Web y APK 0.7.1/code12 publicados desde `b439759` (PR #4, apilada sobre #3).
+La API conserva `onda-api:20261028-070-radio`, sin reinicios ni cambios de SQL/migraciones.
+
+- Web de escritorio desde 1000 px: navegación lateral, tarjetas compactas en columnas, búsqueda
+  con filtros, mapa con panel derecho, biblioteca, Radar y reproductor fijo con volumen real.
+- Inmersivo ONDA restaurado en Android/web: ondas estáticas cian, azul y violeta, superficies
+  coherentes y navegación transparente. Actualización de antiguos temas oscuros una vez;
+  las elecciones explícitas nuevas de claro/oscuro/automático se conservan.
+- Inicio: destacada del país, favoritas de acceso rápido, emisoras nacionales, historial y
+  descubrimiento mundial. País sugerido por zona horaria/idioma o elegido en Ajustes, sin GPS.
+  Es una sugerencia de país; no detecta la ciudad ni acredita dónde vive una persona.
+- Corregidos adaptador de iconos web, pestañas inactivas visibles tras fondos transparentes y
+  desplazamiento del mapa por avisos de error. Colecciones conservan altas, renombrado y retiro de radios.
+- 41 pruebas del cliente, TypeScript/ESLint y export web correctos. CI de código `b439759`:
+  [push](https://github.com/caleblunaxd123/Onda/actions/runs/40780518853) y
+  [PR](https://github.com/caleblunaxd123/Onda/actions/runs/40780586048), backend y móvil correctos.
+- QA visual a 390/768/1440/1920 px, mapa real, búsqueda, reproducción de Radio Oxígeno,
+  volumen/silencio, temporizador, favoritas persistentes y creación de colección local.
+  Emulador actualizado sobre code11: favoritos Radio La Zona Urbana/RTL conservados, país
+  modificado en Ajustes e inicio correspondiente, reproducción nativa observada EN VIVO.
+- Copias de index/APK anteriores verificadas en `/opt/onda/releases/desktop-071-before-*`;
+  sustitución atómica y API sin cambios. No se alteró ninguna otra aplicación del VPS.
+- Comprobación pública: HTML de la app coincide al excluir el beacon existente de Cloudflare,
+  CSS/bundle coinciden byte a byte, worker servido como JavaScript, consulta por país y ready 200;
+  APK descargado de Cloudflare coincide en tamaño y SHA256. Captura `web-071-desktop-production.jpg`.
+
+APK: [0.7.1 build12.1](https://onda.lunalav.pe/downloads/ONDA-beta.apk?v=0.7.1&build=12.1),
+117.284.423 bytes, SHA256 `753a8efa18a25da374750915fdd2c2e44ac6b158abfa4c56e7fa1e3e2ac47c43`.
+Firma beta compatible, tres ABI, HTTPS, sin GPS/micrófono. Pruebas físicas y publicación en tienda pendientes.
+Las notas siguientes son históricas.
+
+# Progreso — radios mundiales, 2026-10-28
+
+ONDA 0.7.0/code11 publicada con autorización del propietario. Se tomó `main` a97f976 y se añadió
+la preparación de producción en 180c737 (PR #3). Inicio, Mundo, Radar y Biblioteca; sin cuentas,
+salas, chat, video ni IA. Biblioteca local conservada al actualizar la beta con `install -r`.
+
+API `onda-api:20261028-070-radio`, web exportada y APK público de 117.248.287 bytes. SQL no se migró
+ni se borraron datos sociales. Respaldo cifrado con restauración independiente comprobada.
+Ollama de ONDA detenido, volumen preservado; otros servicios conservan su actividad anterior.
+
+69 pruebas backend SQL, 38 móviles, tipos/lint y CI correctos. API live/ready 200, CORS permitido
+solo al origen configurado, rutas sociales 404, HTML idéntico al export/no-store/Cloudflare DYNAMIC,
+bundles y APK públicos comparados. Catálogo: 69.768 registradas, 36.757 HTTPS, 220 países.
+Smoke real de búsqueda/paginación/mapa/facetas correcto; no se enviaron reportes artificiales.
+
+Emulador: actualización sin borrar datos, favorito RTL conservado, inicio mundial y reproducción
+observada de Radio La Zona Urbana; web con mapa y Radio Oxígeno en vivo. No afirmar pruebas físicas
+ni reproducción de todas las emisoras. Ver [despliegue](DEPLOYMENT.md) y [Play Store](PLAY_STORE_READINESS.md).
+Las notas de abajo son históricas, no el estado de la publicación actual.
+
 # Progreso — 2026-10-12
 
 ## Actualización 2026-10-13: logo, diseño del modelo, segundo plano y APK

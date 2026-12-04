@@ -128,6 +128,7 @@ public sealed class CatalogQueryService(OndaDbContext db, IRadioBrowserClient so
         var search = new RadioBrowserSearch(Name: string.IsNullOrWhiteSpace(f.Text) ? null : f.Text.Trim(), CountryCode: f.Country,
             Tag: tag.Length > 0 ? tag : null, Language: f.Language is null ? null : Labels.EnglishLanguage(f.Language), State: f.Region);
         var now = clock.GetUtcNow();
+        var blocks = await store.LoadBlockListAsync(ct);
         var seen = new List<StationEntity>();
         var page = await FilteredPaginator.FillAsync(offset, limit,
             async (o, l, c) => await source.SearchAsync(search, o, l, c),
@@ -135,7 +136,7 @@ public sealed class CatalogQueryService(OndaDbContext db, IRadioBrowserClient so
             {
                 if (StationMapper.ToEntity(row, now) is not { } entity) return null;
                 seen.Add(entity);
-                if (!entity.HasHttpsStream || excluded.Contains(entity.Id)) return null;
+                if (!entity.HasHttpsStream || excluded.Contains(entity.Id) || blocks.Matches(entity)) return null;
                 // Radio Browser matches tags by substring; keep only exact normalized tags.
                 if (tag.Length > 0 && entity.Tags.All(t => t.Tag != tag)) return null;
                 return entity;
@@ -284,8 +285,18 @@ public sealed class CatalogQueryService(OndaDbContext db, IRadioBrowserClient so
     public async Task<IReadOnlyList<Station>> LookupAsync(IReadOnlyList<Guid> ids, CancellationToken ct)
     {
         var rows = await db.Stations.AsNoTracking().Include(s => s.Tags).Include(s => s.Languages).AsSplitQuery()
-            .Where(s => ids.Contains(s.Id) && s.HasHttpsStream).ToListAsync(ct);
+            .Where(s => ids.Contains(s.Id) && s.HasHttpsStream && !s.IsBlocked).ToListAsync(ct);
         return await WithStreamsAsync(rows, ct);
+    }
+
+    public async Task<IReadOnlyList<Guid>> RemovedAsync(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0) return [];
+        var stored = await db.Stations.AsNoTracking().Where(s => ids.Contains(s.Id) && s.IsBlocked).Select(s => s.Id).ToListAsync(ct);
+        // A rule may name a station the catalog has not stored (yet); it is withdrawn all the same.
+        var ruled = await db.BlockedStations.AsNoTracking().Where(b => b.StationUuid != null && ids.Contains(b.StationUuid.Value))
+            .Select(b => b.StationUuid!.Value).ToListAsync(ct);
+        return stored.Concat(ruled).Distinct().ToList();
     }
 
     public async Task<CatalogStatus> StatusAsync(CancellationToken ct)

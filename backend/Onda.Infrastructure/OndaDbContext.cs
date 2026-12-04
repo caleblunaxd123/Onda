@@ -9,6 +9,7 @@ public sealed class OndaDbContext(DbContextOptions<OndaDbContext> options) : DbC
     public DbSet<StationLanguage> StationLanguages => Set<StationLanguage>();
     public DbSet<SyncRun> SyncRuns => Set<SyncRun>();
     public DbSet<StationReport> StationReports => Set<StationReport>();
+    public DbSet<BlockedStation> BlockedStations => Set<BlockedStation>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -45,6 +46,7 @@ public sealed class OndaDbContext(DbContextOptions<OndaDbContext> options) : DbC
             e.HasIndex(s => s.VariantKey).HasFilter("[VariantKey] IS NOT NULL");
             e.HasIndex(s => s.SampleKey);
             e.HasIndex(s => s.LastSeenAt);
+            e.HasIndex(s => s.IsBlocked).HasFilter("[IsBlocked] = 1");
         });
         model.Entity<StationTag>(e =>
         {
@@ -75,6 +77,17 @@ public sealed class OndaDbContext(DbContextOptions<OndaDbContext> options) : DbC
             e.Property(r => r.Status).HasMaxLength(16).IsUnicode(false);
             e.HasIndex(r => new { r.StationId, r.CreatedAt });
             e.HasIndex(r => new { r.Status, r.CreatedAt });
+            e.HasIndex(r => new { r.IsPriority, r.CreatedAt });
+        });
+        model.Entity<BlockedStation>(e =>
+        {
+            e.ToTable("BlockedStations");
+            e.Property(b => b.StreamUrlNormalized).HasMaxLength(450);
+            e.Property(b => b.HomepageNormalized).HasMaxLength(450);
+            e.Property(b => b.Reason).HasMaxLength(500);
+            e.HasIndex(b => b.StationUuid).HasFilter("[StationUuid] IS NOT NULL");
+            e.HasIndex(b => b.StreamUrlNormalized).HasFilter("[StreamUrlNormalized] IS NOT NULL");
+            e.HasIndex(b => b.HomepageNormalized).HasFilter("[HomepageNormalized] IS NOT NULL");
         });
     }
 }

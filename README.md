@@ -3,25 +3,40 @@
 
 Aplicación móvil de radios con Expo / React Native (SDK 57) y API ASP.NET Core 10.
 Base de datos: **SQL Server**, por decisión del propietario.
-Estado: implementación funcional en desarrollo; **MVP todavía no aceptado** (faltan pruebas físicas).
+Estado: **beta 0.7.4 de radios publicada en Contabo y Cloudflare**. Artefactos web/APK y API verificados; apertura fría del widget en teléfono y preparación de Google Play pendientes.
+
+Web: https://onda.lunalav.pe · [APK Android 0.7.4](https://onda.lunalav.pe/downloads/ONDA-beta.apk?v=0.7.4&build=15.1).
+Actualiza la beta anterior conservando la biblioteca; no requiere Metro. Firma beta, todavía no de tiendas.
+[Despliegue y rollback](docs/DEPLOYMENT.md) · [Preparación de Play Store](docs/PLAY_STORE_READINESS.md).
 
 ## Enfoque
 Solo radios mundiales: escuchar, buscar, explorar el mapa y guardar favoritos.
-El inicio abre directamente, sin exigir elegir país ni géneros, y muestra radios de todo el mundo.
-El país sigue disponible como filtro; no limita el catálogo de inicio. Sin salas, chat ni IA.
+El inicio abre directamente y destaca las radios del país de escucha, sugerido por zona horaria/idioma
+o elegido en Ajustes, sin GPS. Incluye acceso rápido a favoritas e historial y después descubrimiento
+mundial. Sin salas, chat ni IA.
 
 ## Qué incluye
-- Catálogo de ~68.000 emisoras de Radio Browser sincronizado en SQL Server (solo se reproducen streams HTTPS),
+- Catálogo de Radio Browser sincronizado en SQL Server: 69.768 registradas y 36.757 variantes HTTPS disponibles
+  en 220 países al publicar el 2026-10-28 (el catálogo y la disponibilidad cambian),
   con paginación por cursor, recuentos reales, variantes y fuentes alternativas, y disponibilidad sin falsas «caídas».
-- Inicio con descubrimiento mundial y populares globales, búsqueda con filtros
-  (país, ciudad, idioma, género), mapa por área visible con clusters, Radio Radar con carga progresiva,
+- Inicio con radios del país, favoritas y descubrimiento mundial; búsqueda con filtros
+  (país, ciudad, idioma, género), globo terráqueo NASA con nombres de países en español, puntos pequeños y vista de calles, Radio Radar con carga progresiva,
   reproductor global con reintentos y fuentes alternativas, reportes de problemas, biblioteca local con colecciones.
-- Diseño según docs/design-reference.png, tema claro/oscuro/automático. Capturas: docs/screenshots.
-- Sin cuentas, sincronización de biblioteca ni IA.
+- Diseño Inmersivo ONDA con ondas cian, azul y violeta; también claro, oscuro y automático.
+  Web de escritorio desde 1000 px: menú lateral, emisoras en columnas, mapa amplio y reproductor fijo
+  con volumen/temporizador. Móvil conserva navegación táctil. Capturas: docs/screenshots.
+- Título publicado por emisoras ICY compatibles en reproductor y barra inferior; canción, estación
+  y logo en controles multimedia del sistema. [Compatibilidad y límites](docs/NOW_PLAYING.md).
+- Respaldo portátil de favoritas/colecciones y widget Android con las tres primeras favoritas.
+  [Funcionamiento, privacidad y límites](docs/LIBRARY_BACKUP_AND_GLOBE.md). Sin sincronización automática ni cuentas.
+- Reconocimiento musical de audio todavía no implementado; sí metadatos ICY cuando existen.
+- Retiro de emisoras ante reclamos de titulares: reglas de bloqueo administradas por API (`X-Admin-Key`),
+  efecto inmediato en el catálogo y limpieza de bibliotecas en la app. [Procedimiento](docs/TAKEDOWN.md).
+  Páginas públicas: [privacidad](https://onda.lunalav.pe/privacidad.html) y [términos](https://onda.lunalav.pe/terminos.html).
 
 ## Inicio en Windows
 Requisitos: Node 22+, .NET SDK 10 (se usa `.tools/dotnet` si existe), SQL Server (por defecto `.\SQLEXPRESS`,
-autenticación Windows), JDK 17 y Android SDK para compilar Android. No usar Expo Go: MapLibre requiere Development Build.
+autenticación Windows), JDK 17 y Android SDK para compilar Android. Usar Development Build para probar los módulos locales de widget y guardado Android.
 
 1. `npm --prefix apps/mobile ci`
 2. `powershell -ExecutionPolicy Bypass -File scripts/init-db.ps1` (crea y migra la base `Onda`)
@@ -56,8 +71,8 @@ Servidor `.\SQLEXPRESS`, autenticación Windows, base `Onda`. Tablas y consultas
 Las migraciones se aplican explícitamente, nunca al iniciar la API.
 
 ## Verificación
-- `npm run check:mobile` — TypeScript, ESLint y 37 pruebas.
-- `powershell -ExecutionPolicy Bypass -File scripts/test-api.ps1` — 62 pruebas, incluidas 10 con SQL Server real.
+- `npm run check:mobile` — TypeScript, ESLint y 64 pruebas.
+- `powershell -ExecutionPolicy Bypass -File scripts/test-api.ps1` — 117 pruebas, incluidas integraciones con SQL Server real y alojamiento de producción.
 - `powershell -ExecutionPolicy Bypass -File scripts/smoke-api.ps1` — catálogo real de extremo a extremo.
 - `curl http://localhost:5080/api/v1/catalog/status`
 
@@ -69,5 +84,5 @@ OpenAPI: `/openapi/v1.json` en Development.
 - scripts: base de datos, API, pruebas y smoke test.
 - docs: arquitectura, decisiones, progreso, roadmap, pruebas, diseño, SQL Server, dependencias.
 
-Catálogo: [Radio Browser](https://www.radio-browser.info) (comunitario). Mapa de desarrollo: OpenFreeMap / OpenStreetMap.
+Catálogo: [Radio Browser](https://www.radio-browser.info) (comunitario). Globo: NASA GIBS Blue Marble; calles: OpenFreeMap / OpenStreetMap.
 Consultar [estado](docs/PROGRESS.md), [pruebas](docs/TESTING.md), [arquitectura](docs/ARCHITECTURE.md) y [roadmap](docs/ROADMAP.md).
