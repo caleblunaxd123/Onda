@@ -112,7 +112,16 @@ export async function lookupStations(ids: string[], signal?: AbortSignal): Promi
   return {items, removed};
 }
 
-export type ReportKind = 'no_audio' | 'cuts' | 'wrong_info' | 'other' | 'owner_takedown';
+/** One station by id. Throws ApiError 410 when ONDA withdrew it and 404 when it does not exist. */
+export const fetchStation = (id: string, signal?: AbortSignal) => request<Station>(`/api/v1/stations/${encodeURIComponent(id)}`, {signal});
+
+/** Public, shareable web address of a station (opens the app's /radio/<id> route). */
+export const stationUrl = (id: string) => `https://onda.lunalav.pe/radio/${id}`;
+
+export const isStationId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+export type ReportKind ='no_audio' | 'cuts' | 'wrong_info' | 'other' | 'owner_takedown';
 export const sendReport = (station: Station, kind: ReportKind, message: string, streamUrl: string | null, appVersion: string, platform: string) =>
   request<{id: number; status: string}>(`/api/v1/stations/${station.id}/reports`, {
     method: 'POST', timeoutMs: 12000,

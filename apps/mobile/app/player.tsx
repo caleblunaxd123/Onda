@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, TextInput, View, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import { sendReport, useStationFeed, type ReportKind } from '../src/catalog';
+import { sendReport, stationUrl, useStationFeed, type ReportKind } from '../src/catalog';
 import { CONTACT_EMAIL, takedownMailto } from '../src/legal';
 import { isActive, player, usePlayer } from '../src/player';
 import { gradientStyle, useTheme } from '../src/theme';
@@ -55,7 +55,7 @@ export default function FullPlayer() {
           <Label numberOfLines={2} accessibilityLiveRegion="polite" style={{color: '#FFFFFF', fontSize: s.nowPlaying ? 18 : 12, lineHeight: 24, textAlign: 'center', fontWeight: s.nowPlaying ? '700' : '400'}}>{s.nowPlaying ?? (s.state !== 'playing' ? 'Disponible mientras escuchas' : s.metadataState === 'idle' ? 'Consultando información de la emisora…' : s.metadataState === 'unsupported' ? 'Esta emisora no comparte el título de la canción' : 'Título no disponible en este momento')}</Label>
         </View>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 34}}>
-          <IconButton icon="share-social-outline" plain tint="#FFFFFF" label="Compartir emisora" onPress={() => {void Share.share({message: `${station.name} — ${station.homepage ?? station.streamUrl}`}).catch(() => {});}}/>
+          <IconButton icon="share-social-outline" plain tint="#FFFFFF" label="Compartir emisora" onPress={() => {void Share.share({message: `${station.name} — ${stationUrl(station.id)}`}).catch(() => {});}}/>
           <View style={{borderRadius: 50, boxShadow: '0px 8px 24px rgba(0,0,0,0.35)'} as ViewStyle}><PlayButton size={80} active={active} label={active ? 'Pausar transmisión' : 'Reproducir transmisión'} onPress={player.toggle}/></View>
           <IconButton icon="albums-outline" plain tint="#FFFFFF" label="Guardar en una colección" onPress={() => setSheet('collection')}/>
         </View>
