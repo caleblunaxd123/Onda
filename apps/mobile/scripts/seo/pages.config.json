@@ -1,0 +1,28 @@
+{
+  "site": "https://onda.lunalav.pe",
+  "playStore": "https://play.google.com/apps/testing/app.onda.radio",
+  "limit": 40,
+  "minStations": 10,
+  "countries": [
+    {"code": "PE", "slug": "peru", "name": "Perú"},
+    {"code": "MX", "slug": "mexico", "name": "México"},
+    {"code": "AR", "slug": "argentina", "name": "Argentina"},
+    {"code": "CO", "slug": "colombia", "name": "Colombia"},
+    {"code": "CL", "slug": "chile", "name": "Chile"},
+    {"code": "ES", "slug": "espana", "name": "España"},
+    {"code": "EC", "slug": "ecuador", "name": "Ecuador"},
+    {"code": "US", "slug": "estados-unidos", "name": "Estados Unidos"},
+    {"code": "VE", "slug": "venezuela", "name": "Venezuela"}
+  ],
+  "genres": [
+    {"tag": "salsa", "slug": "salsa", "name": "Salsa"},
+    {"tag": "cumbia", "slug": "cumbia", "name": "Cumbia"},
+    {"tag": "rock", "slug": "rock", "name": "Rock"},
+    {"tag": "pop", "slug": "pop", "name": "Pop"},
+    {"tag": "news", "slug": "noticias", "name": "Noticias"},
+    {"tag": "jazz", "slug": "jazz", "name": "Jazz"},
+    {"tag": "classical", "slug": "clasica", "name": "Clásica", "about": "música clásica"},
+    {"tag": "reggaeton", "slug": "reggaeton", "name": "Reguetón"},
+    {"tag": "latin", "slug": "latina", "name": "Latina", "about": "música latina"}
+  ]
+}
