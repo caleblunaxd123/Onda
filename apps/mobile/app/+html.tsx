@@ -11,7 +11,7 @@ export default function Root({children}: PropsWithChildren) {
       <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
       <title>ONDA</title>
       <ScrollViewStyleReset/>
-      <script dangerouslySetInnerHTML={{__html: 'window.goatcounter={no_onload:true};'}}/>
+      <script dangerouslySetInnerHTML={{__html: 'window.goatcounter={no_onload:true,no_events:true};'}}/>
       <script async src={GOATCOUNTER_SCRIPT} data-goatcounter={GOATCOUNTER_ENDPOINT}/>
     </head>
     <body>
