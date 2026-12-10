@@ -12,7 +12,7 @@ docker run --rm -v /tmp/onda-seo:/src -w /src/apps/mobile \
   -e EXPO_NO_DOTENV=1 -e APP_VARIANT=preview -e EXPO_PUBLIC_API_URL= \
   node:24 sh -c 'npm ci --no-audit --no-fund && npm run export:web -- --clear'
 D=/tmp/onda-seo/apps/mobile/dist
-grep -c 'id="seo-landing"' $D/index.html; grep -c data-goatcounter $D/index.html; ls $D/radios | wc -l   # 1, 1, 18
+grep -c 'id="seo-landing"' $D/index.html; grep -c data-goatcounter $D/index.html; ls $D/radios | wc -l   # 1, ≥1, 18
 ```
 
 `EXPO_PUBLIC_API_URL` debe quedar vacío: la web usa `/api/v1/` del mismo origen.
