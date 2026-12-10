@@ -84,6 +84,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings"/>
           <Stack.Screen name="backup"/>
           <Stack.Screen name="quick-play" options={{animation: 'none'}}/>
+          <Stack.Screen name="radio/[id]"/>
           <Stack.Screen name="onboarding" options={{animation: 'fade', gestureEnabled: false}}/>
         </Stack></WebShell></ThemeProvider>
       </SafeAreaView></QueryClientProvider></SafeAreaProvider>
