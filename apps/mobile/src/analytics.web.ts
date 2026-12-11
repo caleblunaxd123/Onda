@@ -1,9 +1,10 @@
 import {useEffect} from 'react';
 import {usePathname} from 'expo-router';
 import {ANALYTICS_HOST, GOATCOUNTER_ENDPOINT, GOATCOUNTER_SCRIPT} from './analytics-config';
+import {player} from './player';
 
-type Hit = {path: string; referrer: string};
-type GoatCounter = {no_onload?: boolean; count?: (hit: Hit) => void};
+type Hit = {path: string; referrer?: string; title?: string; event?: boolean};
+type GoatCounter = {no_onload?: boolean; no_events?: boolean; count?: (hit: Hit) => void};
 declare global { interface Window { goatcounter?: GoatCounter } }
 
 const CAMPAIGN = ['utm_source', 'utm_medium', 'utm_campaign'];
@@ -23,7 +24,8 @@ const send = (hit: Hit) => { queue.push(hit); flush(); };
 
 /** Reuses the tag from +html when present; injects it otherwise. Visits are counted manually, never on load. */
 function load() {
-  window.goatcounter = Object.assign(window.goatcounter ?? {}, {no_onload: true});
+  // no_events: the prerendered landing counts its own clicks (React removes those nodes before count.js could bind them).
+  window.goatcounter = Object.assign(window.goatcounter ?? {}, {no_onload: true, no_events: true});
   if (window.goatcounter.count) return;
   let script = document.querySelector<HTMLScriptElement>('script[data-goatcounter]');
   if (!script) {
@@ -35,7 +37,20 @@ function load() {
 }
 if (entry) load();
 
+/** Anonymous, cookie-less event (e.g. `play`). Ignored outside the production host. */
+export function trackEvent(name: string) {
+  if (entry) send({path: name, title: name, event: true});
+}
+
 let last: string | null = null;
+let played: string | null = null;
+
+/** Counts `play` once per station selection: when a newly selected station first reaches the playing state. */
+const watchPlays = () => player.subscribe(() => {
+  const {station, state} = player.getSnapshot();
+  if (!station || state === 'idle') { played = null; return; }
+  if (state === 'playing' && played !== station.id) { played = station.id; trackEvent('play'); }
+});
 
 /** Counts the entry visit (with campaign tags) once, then each pathname change with the previous route as referrer. */
 export function useWebAnalytics() {
@@ -45,4 +60,5 @@ export function useWebAnalytics() {
     send(last === null ? entry : {path: pathname, referrer: location.origin + last});
     last = pathname;
   }, [pathname]);
+  useEffect(() => entry ? watchPlays() : undefined, []);
 }

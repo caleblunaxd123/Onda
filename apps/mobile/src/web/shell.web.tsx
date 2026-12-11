@@ -37,7 +37,7 @@ export default function WebShell({children}: PropsWithChildren) {
       <span className="onda-sidebar-caption">EL MUNDO SUENA AQUÍ</span>
       <nav>{navigation.map(item => <Link key={item.href} href={item.href} asChild><a className={`onda-nav ${pathname === item.href ? 'is-active' : ''}`} aria-current={pathname === item.href ? 'page' : undefined}><Ionicons name={item.icon} size={21}/>{item.label}{pathname === item.href && <span className="onda-nav-dot"/>}</a></Link>)}</nav>
       <div className="onda-sidebar-note"><span className="onda-orbit-small"><Ionicons name="planet-outline" size={28}/></span><strong>Sin fronteras.<br/>Sin cambiar de lugar.</strong><p>Encuentra una nueva frecuencia en cualquier rincón del mundo.</p><Link href="/world" asChild><a>Explorar el mapa <Ionicons name="arrow-forward" size={16}/></a></Link></div>
-      <div className="onda-sidebar-bottom"><Link href="/settings" asChild><a className={`onda-nav ${pathname === '/settings' ? 'is-active' : ''}`}><Ionicons name="settings-outline" size={21}/>Ajustes</a></Link><small>ONDA Experience · Radio mundial</small></div>
+      <div className="onda-sidebar-bottom"><a className="onda-nav" href="/radios.html"><Ionicons name="list-outline" size={21}/>Radios por país y género</a><Link href="/settings" asChild><a className={`onda-nav ${pathname === '/settings' ? 'is-active' : ''}`}><Ionicons name="settings-outline" size={21}/>Ajustes</a></Link><small>ONDA Experience · Radio mundial</small></div>
     </aside>
     <div className="onda-workspace">
       <header className="onda-topbar"><span className="onda-breadcrumb">{title}</span>

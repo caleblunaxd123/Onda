@@ -60,7 +60,9 @@
     "export:web": "node scripts/prepare-web.cjs && expo export --platform web",
     "postinstall": "node scripts/prepare-globe.cjs",
     "prepare:globe": "node scripts/prepare-globe.cjs",
-    "postexport:web": "node scripts/inject-goatcounter.cjs"
+    "postexport:web": "node scripts/inject-goatcounter.cjs && node scripts/seo/build-seo.cjs",
+    "seo:snapshot": "node scripts/seo/fetch-snapshot.mjs",
+    "seo:images": "python3 scripts/seo/make-images.py"
   },
   "private": true,
   "overrides": {
