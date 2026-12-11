@@ -5,6 +5,24 @@ const storage = vi.hoisted(() => ({getItem:vi.fn(async (_key:string):Promise<str
 vi.mock('@react-native-async-storage/async-storage',()=>({default:storage}));
 const station:Station={id:'a',name:'Fixture',country:'Peru',countryCode:'PE',language:'spanish',tags:[],streamUrl:'https://example.com/test',artworkUrl:null,codec:'MP3',bitrate:128,votes:0,latitude:null,longitude:null};
 beforeEach(()=>{useLibrary.getState().clear();vi.clearAllMocks();});
+it('restores the immersive identity on upgrade while retaining the existing radio library',async()=>{
+ storage.getItem.mockResolvedValueOnce(JSON.stringify({state:{theme:'dark',favorites:[station],history:[],collections:[]},version:0}));
+ await useLibrary.persist.rehydrate();
+ expect(useLibrary.getState().theme).toBe('immersive');
+ expect(useLibrary.getState().favorites[0].id).toBe(station.id);
+});
+it('keeps an explicit dark preference after the immersive migration has already run',async()=>{
+ storage.getItem.mockResolvedValueOnce(JSON.stringify({state:{theme:'dark',visualVersion:1,favorites:[],history:[],collections:[]},version:0}));
+ await useLibrary.persist.rehydrate();
+ expect(useLibrary.getState().theme).toBe('dark');
+});
+it('keeps radio favorites and collections when upgrading from the social beta soft theme',async()=>{
+ storage.getItem.mockResolvedValueOnce(JSON.stringify({state:{theme:'soft',favorites:[station],history:[],collections:[{id:'saved',name:'Viajes',stations:[station]}]},version:0}));
+ await useLibrary.persist.rehydrate();
+ expect(useLibrary.getState().theme).toBe('light');
+ expect(useLibrary.getState().favorites[0].id).toBe(station.id);
+ expect(useLibrary.getState().collections[0].name).toBe('Viajes');
+});
 it('toggles favorites without duplicates and persists locally',()=>{
  useLibrary.getState().toggle(station);expect(useLibrary.getState().favorites).toHaveLength(1);
  expect(storage.setItem).toHaveBeenCalled();
@@ -99,4 +117,21 @@ it('treats catalog duplicates of the same broadcast as one entry in history',()=
  useLibrary.getState().remember({...station,id:'other',name:'Fixture',countryCode:'CL',streamUrl:'https://cl.example/x'});
  expect(useLibrary.getState().history.map(s=>s.id)).toEqual(['other','dup-name','dup-stream']);
  expect(uniqueBroadcasts([station,{...station,id:'copy'},{...station,id:'b',name:'B',streamUrl:'https://b'}]).map(s=>s.id)).toEqual(['a','b']);
+});
+it('removes withdrawn stations from favorites, history and collections and shows the notice once',()=>{
+ const other={...station,id:'b',name:'Otra'};
+ const lib=useLibrary.getState();
+ lib.toggle(station);lib.toggle(other);lib.remember(station);
+ const id=lib.createCollection('Viajes')!;lib.addToCollection(id,station);lib.addToCollection(id,other);
+ expect(useLibrary.getState().removeStations(['a','unknown'])).toBe(1);
+ const after=useLibrary.getState();
+ expect(after.favorites.map(s=>s.id)).toEqual(['b']);
+ expect(after.history).toHaveLength(0);
+ expect(after.collections[0].stations.map(s=>s.id)).toEqual(['b']);
+ expect(after.removedNotice).toBe(1);
+ expect(useLibrary.getState().removeStations(['a'])).toBe(0);
+ expect(useLibrary.getState().removedNotice).toBe(1);
+ useLibrary.getState().dismissRemovedNotice();
+ expect(useLibrary.getState().removedNotice).toBe(0);
+ expect(useLibrary.getState().removeStations([])).toBe(0);
 });

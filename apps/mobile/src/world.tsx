@@ -37,12 +37,12 @@ export function useWorldExplorer() {
   const places = usePlaces(country || undefined);
   const fromList = list.items.find(s => s.id === selectedId);
   const lookup = useQuery({queryKey: ['station', selectedId], enabled: !!selectedId && !fromList, staleTime: 300_000,
-    queryFn: async ({signal}) => (await lookupStations([selectedId!], signal))[0] ?? null});
+    queryFn: async ({signal}) => (await lookupStations([selectedId!], signal)).items[0] ?? null});
   const selected = fromList ?? lookup.data ?? null;
   const features = useMemo(() => cellsToFeatures(area.data), [area.data]);
-  const total = missingGeo ? list.total : area.data?.total ?? null;
+  const total = missingGeo ? (list.isPlaceholderData ? null : list.total) : area.isPlaceholderData ? null : area.data?.total ?? null;
   return {
-    viewport, onViewport, zoom, area, list, features, countries, places, preferred, total,
+    viewport, onViewport, zoom, area, list: {...list, items: list.isPlaceholderData ? [] : list.items, isPending: list.isPending || list.isPlaceholderData}, features, countries, places, preferred, total,
     country, setCountry: (code: string) => {setCountry(code); setRegion(''); setSelectedId(null);},
     region, setRegion: (name: string) => {setRegion(name); setSelectedId(null);},
     tag, setTag: (value: string) => {setTag(value); setSelectedId(null);},
@@ -69,14 +69,14 @@ export function MapCountBadge({explorer: e}: {explorer: WorldExplorer}) {
 }
 
 /** Bottom panel shared by the native and web maps: filters, real counts, selection and the synced list. */
-export function WorldPanel({explorer: e, onFocusStation, onFocusCountry, onFocusPlace, onReset}: {
+export function WorldPanel({explorer: e, onFocusStation, onFocusCountry, onFocusPlace, onReset, desktop = false}: {
   explorer: WorldExplorer; onFocusStation: (station: Station) => void; onFocusCountry: (bounds: Bounds | null) => void;
-  onFocusPlace: (lat: number, lon: number) => void; onReset: () => void;
+  onFocusPlace: (lat: number, lon: number) => void; onReset: () => void; desktop?: boolean;
 }) {
   const c = useTheme(); const playback = usePlayer();
   const [picker, setPicker] = useState<'country' | 'place' | 'more' | null>(null);
   const countryInfo = e.countries.data?.find(x => x.code === e.country);
-  const scope = e.region || countryInfo?.name || 'Zona visible';
+  const scope = e.region || countryInfo?.name || 'Zona explorada';
   const extra = (e.tag ? 1 : 0) + (e.language ? 1 : 0);
   const listRef = useRef<FlatList<Station>>(null);
   useEffect(() => {
@@ -85,15 +85,15 @@ export function WorldPanel({explorer: e, onFocusStation, onFocusCountry, onFocus
     if (index >= 0) listRef.current?.scrollToIndex({index, viewPosition: 0, animated: true});
   }, [e.selectedId, e.list.items]);
   const fetching = e.area.isFetching || e.list.isFetching;
-  return <View style={[cardStyle(c), {flex: 1, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24, paddingTop: 8, paddingHorizontal: 14, backgroundColor: c.bg}]}>
-    <View style={{alignSelf: 'center', width: 44, height: 5, borderRadius: 4, backgroundColor: c.border, marginBottom: 10}}/>
+  return <View style={[cardStyle(c), {flex: 1, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTopLeftRadius: desktop ? 0 : 28, borderTopRightRadius: desktop ? 0 : 28, marginTop: desktop ? 0 : -24, paddingTop: desktop ? 20 : 8, paddingHorizontal: 14, backgroundColor: c.bg}]}>
+    {!desktop && <View style={{alignSelf: 'center', width: 44, height: 5, borderRadius: 4, backgroundColor: c.border, marginBottom: 10}}/>}
     <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
       <View style={{width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary + '1A'}}>
         <Label style={{fontSize: 28, lineHeight: 34}}>{e.country ? flag(e.country) : '🌍'}</Label>
       </View>
       <View style={{flex: 1}}>
         <Label numberOfLines={1} style={{fontSize: 20, lineHeight: 26, fontWeight: '900'}}>{e.missingGeo ? `${countryInfo?.name ?? 'Todo el mundo'} · sin ubicación` : scope}</Label>
-        <Muted accessibilityLiveRegion="polite" style={{fontSize: 14}}>{e.total === null ? (fetching ? 'Buscando emisoras…' : 'Mueve el mapa para explorar') : `${formatCount(e.total)} ${e.total === 1 ? 'emisora' : 'emisoras'}${e.missingGeo ? '' : ' en el área visible'}`}</Muted>
+        <Muted accessibilityLiveRegion="polite" style={{fontSize: 14}}>{e.total === null ? (fetching ? 'Buscando emisoras…' : 'Mueve el mapa para explorar') : `${formatCount(e.total)} ${e.total === 1 ? 'emisora' : 'emisoras'}${e.missingGeo ? '' : ' en esta selección'}`}</Muted>
       </View>
       <View style={{position: 'absolute', right: 54, top: 0}} pointerEvents="none"><Waveform active={playback.state === 'playing'} height={34} bars={14} opacity={0.3}/></View>
       <IconButton icon="refresh" label="Actualizar emisoras de la zona" onPress={e.refresh}/>
@@ -157,7 +157,7 @@ function FilterRow({icon, label, value, onPress, onClear}: {icon: React.Componen
   </View>;
 }
 
-function SelectedStation({station, onClose}: {station: Station; onClose: () => void}) {
+export function SelectedStation({station, onClose}: {station: Station; onClose: () => void}) {
   const c = useTheme(); const playback = usePlayer();
   const current = playback.station?.id === station.id; const active = current && isActive(playback.state);
   return <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 20, backgroundColor: c.primary + '12', marginBottom: 10, borderWidth: 1, borderColor: c.primary + '40', experimental_backgroundImage: c.isDark ? undefined : 'linear-gradient(120deg, #E3F7FB 0%, #EEE9FE 100%)'} as ViewStyle}>

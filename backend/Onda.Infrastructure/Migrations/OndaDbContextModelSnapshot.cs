@@ -22,6 +22,47 @@ namespace Onda.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Onda.Domain.BlockedStation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("HomepageNormalized")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("StationUuid")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("StreamUrlNormalized")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomepageNormalized")
+                        .HasFilter("[HomepageNormalized] IS NOT NULL");
+
+                    b.HasIndex("StationUuid")
+                        .HasFilter("[StationUuid] IS NOT NULL");
+
+                    b.HasIndex("StreamUrlNormalized")
+                        .HasFilter("[StreamUrlNormalized] IS NOT NULL");
+
+                    b.ToTable("BlockedStations", (string)null);
+                });
+
             modelBuilder.Entity("Onda.Domain.StationEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -80,6 +121,9 @@ namespace Onda.Infrastructure.Migrations
                         .HasColumnType("nvarchar(2000)");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBlocked")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsHls")
@@ -156,6 +200,9 @@ namespace Onda.Infrastructure.Migrations
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ClickCount"), new[] { "IsActive", "HasHttpsStream", "Availability", "IsPrimaryVariant", "CountryCode" });
 
+                    b.HasIndex("IsBlocked")
+                        .HasFilter("[IsBlocked] = 1");
+
                     b.HasIndex("LastSeenAt");
 
                     b.HasIndex("SampleKey");
@@ -217,6 +264,9 @@ namespace Onda.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsPriority")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -245,6 +295,8 @@ namespace Onda.Infrastructure.Migrations
                         .HasColumnType("nvarchar(2000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IsPriority", "CreatedAt");
 
                     b.HasIndex("StationId", "CreatedAt");
 

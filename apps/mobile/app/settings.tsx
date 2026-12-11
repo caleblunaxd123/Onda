@@ -1,3 +1,5 @@
+import {BackupCard} from '../src/backup-card';
+import {QuickAccessCard} from '../src/quick-access-card';
 import { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 import Constants from 'expo-constants';
@@ -6,9 +8,10 @@ import { useLibrary } from '../src/library';
 import { useTheme } from '../src/theme';
 import { deviceCountry } from '../src/region';
 import { Ionicons } from '../src/icons';
+import { CONTACT_EMAIL, NOT_AFFILIATED, PRIVACY_URL, TERMS_URL } from '../src/legal';
 import { Button, Card, Chip, Label, Muted, OptionPicker, Page, ScreenHeader, Sheet, cardStyle, flag, formatCount } from '../src/ui';
 
-const themes = {system: 'Automático', light: 'Claro', dark: 'Oscuro'} as const;
+const themes = {immersive: 'Inmersivo ONDA', system: 'Automático', light: 'Claro', dark: 'Oscuro'} as const;
 
 export default function Settings() {
   const c = useTheme(); const library = useLibrary();
@@ -24,18 +27,19 @@ export default function Settings() {
     Alert.alert('Borrar datos locales', 'Esta acción elimina tus favoritos, historial, colecciones y búsquedas de este dispositivo.', [{text: 'Cancelar', style: 'cancel'}, {text: 'Borrar', style: 'destructive', onPress: run}]);
   };
   const synced = status.data?.lastCompletedSync ? new Date(status.data.lastCompletedSync).toLocaleString('es', {dateStyle: 'medium', timeStyle: 'short'}) : null;
-  return <View style={{flex: 1, backgroundColor: c.bg}}>
-    <ScreenHeader title="Perfil y ajustes" back/>
+  return <View style={{flex: 1, backgroundColor: 'transparent'}}>
+    <ScreenHeader title="Ajustes" back/>
     <Page>
       <Card style={{flexDirection: 'row', alignItems: 'center', gap: 14}}>
         <View style={{width: 54, height: 54, borderRadius: 27, backgroundColor: c.primary + '1C', alignItems: 'center', justifyContent: 'center'}}><Ionicons name="person" size={26} color={c.primaryText}/></View>
-        <View style={{flex: 1}}><Label style={{fontWeight: '800', fontSize: 17}}>Modo invitado</Label><Muted>Tu biblioteca vive solo en este dispositivo. Las cuentas y la sincronización aún no están disponibles.</Muted></View>
+        <View style={{flex: 1}}><Label style={{fontWeight: '800', fontSize: 17}}>Tu radio, a tu ritmo</Label><Muted>Tus favoritos, colecciones e historial se guardan en este dispositivo.</Muted></View>
       </Card>
       <View style={[cardStyle(c), {paddingHorizontal: 16, paddingVertical: 4}]}>
         <Row icon="flag-outline" label="País" value={`${flag(library.country)} ${countryName}${library.countryMode === 'auto' ? ' · auto' : ''}`} onPress={() => setSheet('country')}/>
         <Row icon="musical-notes-outline" label="Géneros favoritos" value={tagLabels.length ? tagLabels.slice(0, 2).join(', ') + (tagLabels.length > 2 ? '…' : '') : 'Sin elegir'} onPress={() => setSheet('genres')}/>
         <Row icon="contrast-outline" label="Tema" value={themes[library.theme]} onPress={() => setSheet('theme')} last/>
       </View>
+      <BackupCard/><QuickAccessCard/>
       <View style={[cardStyle(c), {padding: 16, gap: 8}]}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}><Ionicons name="server-outline" size={20} color={c.primaryText}/><Label style={{fontWeight: '800', flex: 1}}>Catálogo de radios</Label></View>
         {status.isPending ? <Muted>Consultando…</Muted> : status.isError ? <Muted>No se pudo consultar el estado del catálogo.</Muted> : <>
@@ -48,9 +52,17 @@ export default function Settings() {
       <View style={[cardStyle(c), {padding: 16, gap: 8}]}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}><Ionicons name="shield-checkmark-outline" size={20} color={c.primaryText}/><Label style={{fontWeight: '800'}}>Privacidad</Label></View>
         <Muted style={{fontSize: 14, lineHeight: 20}}>ONDA no solicita tu ubicación GPS ni graba transmisiones. Al escuchar, la emisora recibe tu conexión. Los reportes de problemas se guardan en el servidor de ONDA sin datos de cuenta.</Muted>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL)}><Label style={{color: c.primaryText, fontWeight: '600', fontSize: 14}}>Leer la política de privacidad</Label></Pressable>
         <Button title="Borrar biblioteca local" icon="trash-outline" secondary onPress={clear}/>
       </View>
-      <Muted style={{textAlign: 'center', fontSize: 12}}>ONDA · El mundo suena aquí · Versión {Constants.expoConfig?.version ?? 'dev'} (desarrollo)</Muted>
+      <View style={[cardStyle(c), {padding: 16, gap: 8}]}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}><Ionicons name="document-text-outline" size={20} color={c.primaryText}/><Label accessibilityRole="header" style={{fontWeight: '800'}}>Legal y contacto</Label></View>
+        <Muted style={{fontSize: 14, lineHeight: 20}}>{NOT_AFFILIATED}</Muted>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('mailto:' + CONTACT_EMAIL)}><Label style={{color: c.primaryText, fontWeight: '600', fontSize: 14}}>{CONTACT_EMAIL}</Label></Pressable>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL)}><Label style={{color: c.primaryText, fontWeight: '600', fontSize: 14}}>Política de privacidad</Label></Pressable>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL)}><Label style={{color: c.primaryText, fontWeight: '600', fontSize: 14}}>Términos de uso</Label></Pressable>
+      </View>
+      <Muted style={{textAlign: 'center', fontSize: 12}}>ONDA · El mundo suena aquí · Versión {Constants.expoConfig?.version ?? 'dev'} · Beta</Muted>
     </Page>
     {sheet === 'country' && <OptionPicker title="País de tus radios" selected={library.countryMode === 'auto' ? 'auto' : library.country} onClose={() => setSheet(null)}
       onSelect={value => value === 'auto' && detected ? library.followDeviceCountry(detected.code) : library.setCountry(value)}

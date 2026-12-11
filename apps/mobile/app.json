@@ -2,7 +2,7 @@
   "expo": {
     "name": "ONDA",
     "slug": "onda",
-    "version": "0.1.0",
+    "version": "0.7.6",
     "scheme": "onda",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -15,14 +15,20 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ],
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#FFFFFF",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "versionCode": 17
     },
     "plugins": [
       "expo-router",
@@ -53,7 +59,11 @@
             "backgroundColor": "#0B1326"
           }
         }
-      ]
+      ],
+      "expo-sharing",
+      "./plugins/withOndaDeepLinks.cjs",
+      "./plugins/withOndaUploadSigning.cjs",
+      "./plugins/withOndaOptionalPortrait.cjs"
     ],
     "experiments": {
       "typedRoutes": true
